@@ -44,6 +44,279 @@ const threats = Array.from({ length: 18 }, (_, i) => ({
   type: i % 3
 }));
 
+// ===== BUGS (v0.3): pixel-art insects that hunt the player =====
+const BUG_ROWS = [
+  [
+    "..#.....#..",
+    "...#...#...",
+    "..#######..",
+    ".##.###.##.",
+    "###########",
+    "#.#######.#",
+    "#.#.....#.#",
+    "...##.##..."
+  ],
+  [
+    "..#.....#..",
+    "#..#...#..#",
+    "#.#######.#",
+    "###.###.###",
+    "###########",
+    ".#########.",
+    "..#.....#..",
+    ".#.......#."
+  ]
+];
+
+const BUG_SCALES = [2, 3, 4];
+const BUG_PAD = 6;
+const BUG_MAX = 26;
+const PLAYER_HIT_R = 10;
+
+const BUG_TIERS = [
+  { speed: [95, 130], damage: 3, radius: 9 },
+  { speed: [70, 95], damage: 5, radius: 13 },
+  { speed: [48, 68], damage: 8, radius: 17 }
+];
+
+function makeBugSprite(rows, scale) {
+  const c = document.createElement("canvas");
+  c.width = 11 * scale + BUG_PAD * 2;
+  c.height = 8 * scale + BUG_PAD * 2;
+  const g = c.getContext("2d");
+  g.fillStyle = "#39ff14";
+  g.shadowColor = "#39ff14";
+  g.shadowBlur = 6;
+  for (let y = 0; y < rows.length; y++) {
+    for (let x = 0; x < rows[y].length; x++) {
+      if (rows[y][x] === "#") {
+        g.fillRect(BUG_PAD + x * scale, BUG_PAD + y * scale, scale, scale);
+      }
+    }
+  }
+  return c;
+}
+
+const BUG_SPRITES = BUG_SCALES.map((scale) =>
+  BUG_ROWS.map((rows) => makeBugSprite(rows, scale))
+);
+
+const ramEl = document.getElementById("ramValue");
+const hintEl = document.querySelector(".hud-hint");
+
+let bugs = [];
+let sparks = [];
+let ram = 0;
+let runTime = 0;
+let spawnTimer = 0;
+let lastSec = -1;
+let overAt = 0;
+
+function setRam() {
+  if (ramEl) ramEl.textContent = Math.round(ram) + "%";
+}
+
+function tickHint() {
+  const sec = Math.floor(runTime);
+  if (sec !== lastSec && hintEl) {
+    lastSec = sec;
+    hintEl.textContent = "SURVIVED " + sec + "s";
+  }
+}
+
+function resetRun() {
+  bugs = [];
+  sparks = [];
+  ram = 0;
+  runTime = 0;
+  spawnTimer = 0.8;
+  lastSec = -1;
+  setRam();
+  if (hintEl) hintEl.textContent = "SURVIVE THE GLITCHES";
+}
+
+function startRun() {
+  resetRun();
+  player.x = center.x;
+  player.y = center.y;
+  mode = "game";
+  statusText.textContent = "SURVIVAL ACTIVE";
+}
+
+function gameOver() {
+  mode = "gameover";
+  overAt = elapsed;
+  resetJoystick();
+  statusText.textContent = "SYSTEM OVERLOAD";
+}
+
+function hurt(amount) {
+  if (mode !== "game") return;
+  ram = Math.min(100, ram + amount);
+  hitFlash = 0.15;
+  setRam();
+  if (navigator.vibrate) navigator.vibrate(40);
+  if (ram >= 100) gameOver();
+}
+
+function burst(x, y) {
+  if (sparks.length > 120) return;
+  for (let i = 0; i < 8; i++) {
+    const a = Math.random() * 6.283;
+    const sp = 40 + Math.random() * 90;
+    sparks.push({
+      x: x,
+      y: y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      t: 0.45
+    });
+  }
+}
+
+function spawnBug() {
+  const roll = Math.random();
+  const tier = roll < 0.5 ? 0 : roll < 0.85 ? 1 : 2;
+  const t = BUG_TIERS[tier];
+  const margin = 40;
+  const side = Math.floor(Math.random() * 4);
+  let x;
+  let y;
+
+  if (side === 0) {
+    x = Math.random() * width;
+    y = -margin;
+  } else if (side === 1) {
+    x = width + margin;
+    y = Math.random() * height;
+  } else if (side === 2) {
+    x = Math.random() * width;
+    y = height + margin;
+  } else {
+    x = -margin;
+    y = Math.random() * height;
+  }
+
+  bugs.push({
+    x: x,
+    y: y,
+    tier: tier,
+    r: t.radius,
+    damage: t.damage,
+    speed: t.speed[0] + Math.random() * (t.speed[1] - t.speed[0]),
+    wobble: 0.2 + Math.random() * 0.6,
+    wobbleFreq: 1.5 + Math.random() * 2.5,
+    phase: Math.random() * 6.283,
+    anim: Math.random() * 2,
+    animSpeed: 4 + Math.random() * 4,
+    frame: 0,
+    dead: false
+  });
+}
+
+function updateBugs(dt) {
+  runTime += dt;
+  spawnTimer -= dt;
+
+  const maxBugs = Math.min(BUG_MAX, 5 + Math.floor(runTime / 8));
+  if (spawnTimer <= 0 && bugs.length < maxBugs) {
+    spawnBug();
+    spawnTimer = Math.max(0.35, 1.6 - runTime * 0.02);
+  }
+
+  for (const b of bugs) {
+    const dx = player.x - b.x;
+    const dy = player.y - b.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const ux = dx / dist;
+    const uy = dy / dist;
+
+    const weave = Math.sin(runTime * b.wobbleFreq + b.phase) * b.wobble;
+    let vx = (ux - uy * weave) * b.speed;
+    let vy = (uy + ux * weave) * b.speed;
+
+    for (const o of bugs) {
+      if (o === b) continue;
+      const sx = b.x - o.x;
+      const sy = b.y - o.y;
+      const sd = Math.hypot(sx, sy);
+      if (sd > 0 && sd < 20) {
+        vx += (sx / sd) * 40;
+        vy += (sy / sd) * 40;
+      }
+    }
+
+    b.x += vx * dt;
+    b.y += vy * dt;
+    b.anim += dt * b.animSpeed;
+    b.frame = Math.floor(b.anim) % 2;
+
+    if (dist < b.r + PLAYER_HIT_R) {
+      b.dead = true;
+      burst(b.x, b.y);
+      hurt(b.damage);
+    }
+  }
+
+  bugs = bugs.filter((b) => !b.dead);
+
+  for (const sp of sparks) {
+    sp.x += sp.vx * dt;
+    sp.y += sp.vy * dt;
+    sp.t -= dt;
+  }
+  sparks = sparks.filter((sp) => sp.t > 0);
+
+  tickHint();
+}
+
+function drawBugs() {
+  ctx.imageSmoothingEnabled = false;
+
+  for (const b of bugs) {
+    const spr = BUG_SPRITES[b.tier][b.frame];
+    ctx.drawImage(
+      spr,
+      Math.round(b.x - spr.width / 2),
+      Math.round(b.y - spr.height / 2)
+    );
+  }
+
+  ctx.imageSmoothingEnabled = true;
+
+  ctx.fillStyle = "#39ff14";
+  for (const sp of sparks) {
+    ctx.globalAlpha = Math.max(0, sp.t * 2);
+    ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 3, 3);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawGameOver() {
+  ctx.save();
+  ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#39ff14";
+  ctx.font = "bold 30px monospace";
+  ctx.fillText("SYSTEM OVERLOAD", center.x, center.y - 20);
+
+  ctx.font = "18px monospace";
+  ctx.fillText("SURVIVED " + Math.floor(runTime) + "s", center.x, center.y + 16);
+
+  ctx.fillStyle = "#159b08";
+  ctx.fillText("TAP TO RETRY", center.x, center.y + 52);
+  ctx.restore();
+}
+
+window.addEventListener("pointerdown", (event) => {
+  if (mode !== "gameover") return;
+  if (elapsed - overAt < 0.8) return;
+  if (event.target && event.target.closest && event.target.closest("button, a")) return;
+  startRun();
+});
+
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   width = window.innerWidth;
@@ -247,6 +520,7 @@ function updateCinematic(dt) {
     hud.classList.remove("hidden");
     mode = "game";
     player.visible = true;
+    resetRun();
     statusText.textContent = "SURVIVAL ACTIVE";
   }
 }
@@ -254,6 +528,7 @@ function updateCinematic(dt) {
 function returnToMenu() {
   mode = "menu";
   resetJoystick();
+  resetRun();
   cinematicTime = 0;
   shockwave = 0;
   hitFlash = 0;
@@ -336,6 +611,8 @@ function update(dt) {
 
     player.x = Math.max(18, Math.min(width - 18, player.x));
     player.y = Math.max(18, Math.min(height - 18, player.y));
+
+    updateBugs(dt);
   }
 
   if (hitFlash > 0) {
@@ -345,7 +622,9 @@ function update(dt) {
 
 function render() {
   drawBackground();
-  drawThreats(elapsed);
+  if (mode !== "game" && mode !== "gameover") {
+    drawThreats(elapsed);
+  }
 
   if (mode === "menu") {
     drawCore(elapsed);
@@ -365,8 +644,18 @@ function render() {
     }
   }
 
-  if (mode === "game") {
+  if (mode === "game" || mode === "gameover") {
+    drawBugs();
     drawPlayer();
+
+    if (hitFlash > 0) {
+      ctx.fillStyle = `rgba(57,255,20,${hitFlash * 0.5})`;
+      ctx.fillRect(0, 0, width, height);
+    }
+  }
+
+  if (mode === "gameover") {
+    drawGameOver();
   }
 }
 
