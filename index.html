@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <title>GLITCH HUNTER</title>
+  <link rel="stylesheet" href="styles/main.css">
+  <script src="src/main.js" defer></script>
+</head>
+<body>
+  <main id="game">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="scanlines"></div>
+
+    <header class="topbar">
+      <div class="brand">GLITCH<span>HUNTER</span></div>
+      <div class="system-status" id="systemStatus">SYSTEM ONLINE</div>
+    </header>
+
+    <section id="mainMenu" class="screen">
+      <div class="menu-content">
+        <div class="eyebrow">UNKNOWN SYSTEM DETECTED</div>
+        <h1>CORE<span>CENTER</span></h1>
+        <p class="subtitle">THE SYSTEM IS UNDER ATTACK</p>
+
+        <button id="moveButton" class="primary-button">
+          MOVE <span>→</span>
+        </button>
+
+        <a
+          id="websiteButton"
+          class="back-button"
+          href="https://maroadly001293-wq.github.io/my-app/"
+        >BACK TO SMART COOKING™</a>
+      </div>
+    </section>
+
+    <section id="cinematicText" class="cinematic-text hidden">
+      <div id="cinematicMessage"></div>
+    </section>
+
+    <section id="gameHUD" class="hud hidden">
+      <div class="hud-title">SURVIVAL PROTOCOL</div>
+      <div class="hud-stats">
+        <div class="stat">
+          <span>RAM</span>
+          <strong id="ramValue">0%</strong>
+        </div>
+        <div class="stat">
+          <span>CPU</span>
+          <strong id="cpuValue">1.0 GHz</strong>
+        </div>
+        <div class="stat">
+          <span>GPU</span>
+          <strong id="gpuValue">100%</strong>
+        </div>
+      </div>
+      <p class="hud-hint">SURVIVE THE GLITCHES</p>
+
+      <div id="joystick" class="joystick">
+        <div class="joystick-ring">
+          <div id="joystickKnob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <button id="backButton" class="back-button">BACK</button>
+    </section>
+
+    <footer class="footer">
+      <span>SMART COOKING™</span>
+      <span>MP001293</span>
+    </footer>
+  </main>
+</body>
+</html>

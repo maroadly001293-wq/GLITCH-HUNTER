@@ -1,0 +1,9 @@
+{
+  "name": "glitch-hunter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Independent 2D Neon Arcade Survival Game by SMART COOKING",
+  "scripts": {
+    "test": "node --test"
+  }
+}
