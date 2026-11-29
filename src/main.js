@@ -127,6 +127,7 @@ function tickHint() {
 function resetRun() {
   bugs = [];
   sparks = [];
+  player.angle = 0;
   ram = 0;
   runTime = 0;
   spawnTimer = 0.8;
@@ -178,24 +179,11 @@ function spawnBug() {
   const roll = Math.random();
   const tier = roll < 0.5 ? 0 : roll < 0.85 ? 1 : 2;
   const t = BUG_TIERS[tier];
-  const margin = 40;
-  const side = Math.floor(Math.random() * 4);
-  let x;
-  let y;
-
-  if (side === 0) {
-    x = Math.random() * width;
-    y = -margin;
-  } else if (side === 1) {
-    x = width + margin;
-    y = Math.random() * height;
-  } else if (side === 2) {
-    x = Math.random() * width;
-    y = height + margin;
-  } else {
-    x = -margin;
-    y = Math.random() * height;
-  }
+  // CAMERA (v0.4): spawn in a ring just outside the view
+  const spawnAngle = Math.random() * 6.283;
+  const spawnDist = Math.hypot(width, height) / 2 + 40;
+  const x = player.x + Math.cos(spawnAngle) * spawnDist;
+  const y = player.y + Math.sin(spawnAngle) * spawnDist;
 
   bugs.push({
     x: x,
@@ -228,6 +216,10 @@ function updateBugs(dt) {
     const dx = player.x - b.x;
     const dy = player.y - b.y;
     const dist = Math.hypot(dx, dy) || 1;
+    if (dist > (Math.hypot(width, height) / 2 + 40) * 1.25) {
+      b.dead = true;
+      continue;
+    }
     const ux = dx / dist;
     const uy = dy / dist;
 
@@ -349,15 +341,18 @@ function drawBackground() {
   ctx.lineWidth = 1;
 
   const spacing = 38;
+  const inWorld = mode === "game" || mode === "gameover";
+  const gridX = inWorld ? (((width / 2 - player.x) % spacing) + spacing) % spacing : 0;
+  const gridY = inWorld ? (((height / 2 - player.y) % spacing) + spacing) % spacing : 0;
 
-  for (let x = 0; x < width; x += spacing) {
+  for (let x = gridX; x < width; x += spacing) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, height);
     ctx.stroke();
   }
 
-  for (let y = 0; y < height; y += spacing) {
+  for (let y = gridY; y < height; y += spacing) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
@@ -451,6 +446,7 @@ function drawThreats(time) {
 function drawPlayer() {
   ctx.save();
   ctx.translate(player.x, player.y);
+  ctx.rotate(player.angle || 0);
 
   ctx.shadowBlur = 25;
   ctx.shadowColor = "#39ff14";
@@ -609,8 +605,13 @@ function update(dt) {
     player.x += joystickInput.x * PLAYER_SPEED * dt;
     player.y += joystickInput.y * PLAYER_SPEED * dt;
 
-    player.x = Math.max(18, Math.min(width - 18, player.x));
-    player.y = Math.max(18, Math.min(height - 18, player.y));
+    const jmag = Math.hypot(joystickInput.x, joystickInput.y);
+    if (jmag > 0.15) {
+      const want = Math.atan2(joystickInput.x, -joystickInput.y);
+      let diff = want - (player.angle || 0);
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      player.angle = (player.angle || 0) + diff * Math.min(1, dt * 14);
+    }
 
     updateBugs(dt);
   }
@@ -645,8 +646,11 @@ function render() {
   }
 
   if (mode === "game" || mode === "gameover") {
+    ctx.save();
+    ctx.translate(Math.round(width / 2 - player.x), Math.round(height / 2 - player.y));
     drawBugs();
     drawPlayer();
+    ctx.restore();
 
     if (hitFlash > 0) {
       ctx.fillStyle = `rgba(57,255,20,${hitFlash * 0.5})`;
