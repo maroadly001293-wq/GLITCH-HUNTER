@@ -309,6 +309,438 @@ window.addEventListener("pointerdown", (event) => {
   startRun();
 });
 
+// ===== CINEMATIC (v0.5): chip + metal core, bug swarm, cracks, breach =====
+const MENU_CHIP_Y = 0.28;
+const SWARM_COUNT = 22;
+const ATTACKERS = 14;
+const ATTACK_START = 0.5;
+const ATTACK_GAP = 0.22;
+const DIVE_SPEED = 240;
+const BREACH_TIME = 0.9;
+const MESSAGE_TIME = 1.4;
+
+const swarm = Array.from({ length: SWARM_COUNT }, (_, i) => ({
+  a: (Math.PI * 2 * i) / SWARM_COUNT + Math.random() * 0.4,
+  rMul: 1.25 + Math.random() * 0.75,
+  speed: (0.25 + Math.random() * 0.45) * (i % 2 === 0 ? 1 : -1),
+  phase: Math.random() * 6.283,
+  tier: i % 5 === 0 ? 2 : i % 2 === 0 ? 0 : 1,
+  animSpeed: 4 + Math.random() * 4,
+  x: 0,
+  y: 0,
+  dive: 0,
+  attackAt: Infinity,
+  diving: false,
+  dead: false
+}));
+
+let swarmT = 0;
+let hits = 0;
+let crackShown = 0;
+let breachT = -1;
+let cinShake = 0;
+let cinWave = 0;
+let cracks = [];
+
+function chipSize() {
+  return Math.min(width, height) * 0.46;
+}
+
+function chipPos() {
+  const menuY = height * MENU_CHIP_Y;
+  if (mode === "cinematic") {
+    const k = Math.min(1, cinematicTime / 0.6);
+    const e = k * k * (3 - 2 * k);
+    return { x: center.x, y: menuY + (center.y - menuY) * e };
+  }
+  return { x: center.x, y: menuY };
+}
+
+function swarmPos(b, t, cx, cy, half) {
+  const rr = half * b.rMul + Math.sin(t * 2 + b.phase) * 8;
+  const ang = b.a + t * b.speed;
+  return { x: cx + Math.cos(ang) * rr, y: cy + Math.sin(ang) * rr * 0.85 };
+}
+
+function makeCracks() {
+  const list = [];
+  const branches = 9;
+  for (let i = 0; i < branches; i++) {
+    let a = (Math.PI * 2 * i) / branches + (Math.random() - 0.5) * 0.4;
+    const pts = [{ a: a, r: 0.02 }];
+    let r = 0.02;
+    while (r < 0.95) {
+      r += 0.08 + Math.random() * 0.1;
+      a += (Math.random() - 0.5) * 0.45;
+      pts.push({ a: a, r: Math.min(r, 1) });
+    }
+    list.push(pts);
+  }
+  return list;
+}
+
+function setIntegrity() {
+  const pct = Math.max(0, Math.round(100 * (1 - hits / ATTACKERS)));
+  statusText.textContent = "CORE INTEGRITY " + pct + "%";
+}
+
+function drawSparks() {
+  ctx.fillStyle = "#39ff14";
+  for (const sp of sparks) {
+    ctx.globalAlpha = Math.max(0, sp.t * 2);
+    ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 3, 3);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawChip(cx, cy, size) {
+  const half = size / 2;
+  const pinN = 6;
+  const pinLen = size * 0.09;
+  const pinW = size * 0.05;
+
+  ctx.fillStyle = "#2d7a2d";
+  for (let i = 0; i < pinN; i++) {
+    const o = -half + size * (0.14 + (0.72 * i) / (pinN - 1)) - pinW / 2;
+    ctx.fillRect(cx + o, cy - half - pinLen, pinW, pinLen);
+    ctx.fillRect(cx + o, cy + half, pinW, pinLen);
+    ctx.fillRect(cx - half - pinLen, cy + o, pinLen, pinW);
+    ctx.fillRect(cx + half, cy + o, pinLen, pinW);
+  }
+
+  ctx.fillStyle = "#0b120b";
+  ctx.fillRect(cx - half, cy - half, size, size);
+  ctx.strokeStyle = "#1f6b1f";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cx - half, cy - half, size, size);
+
+  ctx.strokeStyle = "rgba(57,255,20,0.18)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const o = -half * 0.6 + (half * 1.2 * i) / 3;
+    ctx.moveTo(cx + o, cy - half);
+    ctx.lineTo(cx + o, cy - half * 0.45);
+    ctx.moveTo(cx + o, cy + half);
+    ctx.lineTo(cx + o, cy + half * 0.45);
+    ctx.moveTo(cx - half, cy + o);
+    ctx.lineTo(cx - half * 0.45, cy + o);
+    ctx.moveTo(cx + half, cy + o);
+    ctx.lineTo(cx + half * 0.45, cy + o);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = "#39ff14";
+  ctx.fillRect(cx - half + 6, cy - half + 6, 5, 5);
+
+  ctx.font = "bold " + Math.max(9, Math.round(size * 0.075)) + "px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("CORE CENTER", cx, cy + half - size * 0.07);
+  ctx.textAlign = "start";
+}
+
+function drawMetalCore(cx, cy, r) {
+  const g = ctx.createRadialGradient(
+    cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r
+  );
+  g.addColorStop(0, "#eef6ee");
+  g.addColorStop(0.45, "#97a897");
+  g.addColorStop(1, "#2c372c");
+
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#39ff14";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(0,0,0,0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+function drawInnerGlow(cx, cy, r, alpha) {
+  const a = Math.max(0, Math.min(1, alpha));
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(0, "rgba(180,255,160," + a.toFixed(3) + ")");
+  g.addColorStop(0.5, "rgba(57,255,20," + (a * 0.6).toFixed(3) + ")");
+  g.addColorStop(1, "rgba(57,255,20,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawCracks(cx, cy, half, p) {
+  if (p <= 0.02) return;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.lineWidth = pass === 0 ? 5 : 1.8;
+    ctx.strokeStyle = pass === 0 ? "rgba(57,255,20,0.25)" : "#c8ffb8";
+    ctx.beginPath();
+
+    for (const pts of cracks) {
+      let started = false;
+      let px = 0;
+      let py = 0;
+      let pr = 0;
+
+      for (let i = 0; i < pts.length; i++) {
+        const pt = pts[i];
+        const x = cx + Math.cos(pt.a) * pt.r * half;
+        const y = cy + Math.sin(pt.a) * pt.r * half;
+
+        if (pt.r > p) {
+          if (started) {
+            const k = (p - pr) / (pt.r - pr);
+            ctx.lineTo(px + (x - px) * k, py + (y - py) * k);
+          }
+          break;
+        }
+
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+        px = x;
+        py = y;
+        pr = pt.r;
+      }
+    }
+    ctx.stroke();
+  }
+}
+
+function drawFragments(cx, cy, r, t) {
+  const n = 7;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, 1 - t * 1.1);
+  for (let i = 0; i < n; i++) {
+    const a0 = (Math.PI * 2 * i) / n;
+    const a1 = (Math.PI * 2 * (i + 1)) / n;
+    const am = (a0 + a1) / 2;
+    const off = t * r * 2.4;
+    const ox = cx + Math.cos(am) * off;
+    const oy = cy + Math.sin(am) * off;
+    ctx.fillStyle = i % 2 === 0 ? "#8a9a8a" : "#5d6c5d";
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    ctx.arc(ox, oy, r, a0, a1);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawSwarmBug(b, x, y, t) {
+  const frame = Math.floor(t * b.animSpeed + b.phase) % 2;
+  const spr = BUG_SPRITES[b.tier][frame];
+  ctx.drawImage(
+    spr,
+    Math.round(x - spr.width / 2),
+    Math.round(y - spr.height / 2)
+  );
+}
+
+function drawMenuScene(t) {
+  const pos = chipPos();
+  const size = chipSize();
+  const half = size / 2;
+
+  drawChip(pos.x, pos.y, size);
+  drawMetalCore(pos.x, pos.y, size * 0.26);
+
+  ctx.imageSmoothingEnabled = false;
+  for (const b of swarm) {
+    const p = swarmPos(b, t, pos.x, pos.y, half);
+    drawSwarmBug(b, p.x, p.y, t);
+  }
+  ctx.imageSmoothingEnabled = true;
+}
+
+function initCinematicScene() {
+  hits = 0;
+  crackShown = 0;
+  breachT = -1;
+  cinShake = 0;
+  cinWave = 0;
+  cracks = makeCracks();
+  sparks = [];
+
+  swarm.forEach((b) => {
+    b.diving = false;
+    b.dead = false;
+    b.dive = 0;
+    b.attackAt = Infinity;
+  });
+
+  const order = swarm.map((_, i) => i).sort(() => Math.random() - 0.5);
+  order.slice(0, ATTACKERS).forEach((idx, n) => {
+    swarm[idx].attackAt = ATTACK_START + n * ATTACK_GAP;
+  });
+}
+
+function beginBreach() {
+  breachT = 0;
+  crackShown = 1;
+  cinShake = 18;
+  if (navigator.vibrate) navigator.vibrate([90, 40, 200]);
+  statusText.textContent = "CORE BREACHED";
+}
+
+function finishCinematic() {
+  cinematic.classList.add("hidden");
+  cinematicMessage.textContent = "";
+  hud.classList.remove("hidden");
+  player.visible = true;
+  startRun();
+}
+
+function updateCinematicScene(dt) {
+  cinematicTime += dt;
+  const t = cinematicTime;
+  const pos = chipPos();
+  const half = chipSize() / 2;
+  const coreR = chipSize() * 0.26;
+
+  cinShake = Math.max(0, cinShake - dt * 30);
+
+  for (const sp of sparks) {
+    sp.x += sp.vx * dt;
+    sp.y += sp.vy * dt;
+    sp.t -= dt;
+  }
+  sparks = sparks.filter((sp) => sp.t > 0);
+
+  for (const b of swarm) {
+    if (b.dead) continue;
+
+    if (!b.diving) {
+      const p = swarmPos(b, swarmT, pos.x, pos.y, half);
+      b.x = p.x;
+      b.y = p.y;
+      if (breachT < 0 && t >= b.attackAt) {
+        b.diving = true;
+        b.dive = 0;
+      }
+    } else {
+      b.dive += dt;
+      const dx = pos.x - b.x;
+      const dy = pos.y - b.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const speed = DIVE_SPEED * (1 + b.dive * 1.5);
+      b.x += (dx / d) * speed * dt;
+      b.y += (dy / d) * speed * dt;
+
+      if (d < coreR * 1.1) {
+        b.dead = true;
+        burst(b.x, b.y);
+        hits++;
+        cinShake = 6 + (hits / ATTACKERS) * 8;
+        if (navigator.vibrate) navigator.vibrate(40);
+        setIntegrity();
+      }
+    }
+
+    if (breachT >= 0 && !b.dead) {
+      const wd = Math.hypot(b.x - pos.x, b.y - pos.y);
+      if (wd <= cinWave) {
+        b.dead = true;
+        burst(b.x, b.y);
+      }
+    }
+  }
+
+  if (breachT < 0) {
+    crackShown += (hits / ATTACKERS - crackShown) * Math.min(1, dt * 8);
+    if (hits >= ATTACKERS && crackShown > 0.97) beginBreach();
+  } else {
+    breachT += dt;
+    cinWave = breachT * 520;
+    player.x = pos.x;
+    player.y = pos.y;
+    player.angle = 0;
+
+    if (breachT > 0.5 && cinematicMessage.textContent === "") {
+      cinematicMessage.textContent = "GET OVER HERE!!!";
+    }
+    if (breachT > BREACH_TIME + MESSAGE_TIME) finishCinematic();
+  }
+}
+
+function drawCinematic() {
+  const pos = chipPos();
+  const size = chipSize();
+  const half = size / 2;
+  const coreR = size * 0.26;
+
+  ctx.save();
+  if (cinShake > 0) {
+    ctx.translate(
+      (Math.random() - 0.5) * cinShake * 2,
+      (Math.random() - 0.5) * cinShake * 2
+    );
+  }
+
+  drawChip(pos.x, pos.y, size);
+
+  if (breachT < 0) {
+    drawMetalCore(pos.x, pos.y, coreR);
+    drawCracks(pos.x, pos.y, half, crackShown);
+    if (crackShown > 0.02) {
+      drawInnerGlow(pos.x, pos.y, coreR * 1.3, crackShown * 0.6);
+    }
+  } else {
+    drawInnerGlow(pos.x, pos.y, coreR * 1.8, 0.9 * Math.max(0, 1 - breachT / 1.4));
+    drawFragments(pos.x, pos.y, coreR, Math.min(1, breachT / 0.6));
+    drawCracks(pos.x, pos.y, half, 1);
+
+    const k = Math.min(1, breachT / 0.5);
+    const sc = 0.2 + 0.8 * (k * k * (3 - 2 * k));
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    ctx.scale(sc, sc);
+    ctx.translate(-pos.x, -pos.y);
+    drawPlayer();
+    ctx.restore();
+  }
+
+  ctx.imageSmoothingEnabled = false;
+  for (const b of swarm) {
+    if (b.dead) continue;
+    drawSwarmBug(b, b.x, b.y, swarmT);
+  }
+  ctx.imageSmoothingEnabled = true;
+
+  drawSparks();
+
+  if (breachT >= 0) {
+    const maxR = Math.hypot(width, height) / 2 + 40;
+    const a = Math.max(0, 1 - cinWave / maxR);
+    ctx.strokeStyle = "rgba(57,255,20," + a.toFixed(2) + ")";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, cinWave, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (breachT < 0.25) {
+      ctx.fillStyle =
+        "rgba(200,255,190," + ((0.25 - breachT) * 1.6).toFixed(3) + ")";
+      ctx.fillRect(0, 0, width, height);
+    }
+  }
+
+  ctx.restore();
+}
+
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   width = window.innerWidth;
@@ -490,6 +922,7 @@ function startGame() {
   cinematic.classList.remove("hidden");
 
   statusText.textContent = "CORE BREACH DETECTED";
+  initCinematicScene();
 }
 
 function updateCinematic(dt) {
@@ -592,13 +1025,14 @@ joystick.addEventListener("lostpointercapture", resetJoystick);
 
 function update(dt) {
   elapsed += dt;
+  swarmT += dt;
 
   threats.forEach((threat) => {
     threat.angle += threat.speed * dt;
   });
 
   if (mode === "cinematic") {
-    updateCinematic(dt);
+    updateCinematicScene(dt);
   }
 
   if (mode === "game") {
@@ -623,26 +1057,13 @@ function update(dt) {
 
 function render() {
   drawBackground();
-  if (mode !== "game" && mode !== "gameover") {
-    drawThreats(elapsed);
-  }
 
   if (mode === "menu") {
-    drawCore(elapsed);
+    drawMenuScene(swarmT);
   }
 
   if (mode === "cinematic") {
-    drawCore(elapsed, hitFlash > 0);
-    drawShockwave();
-
-    if (cinematicTime > 4.2) {
-      drawPlayer();
-    }
-
-    if (hitFlash > 0) {
-      ctx.fillStyle = `rgba(57,255,20,${hitFlash * 0.3})`;
-      ctx.fillRect(0, 0, width, height);
-    }
+    drawCinematic();
   }
 
   if (mode === "game" || mode === "gameover") {
