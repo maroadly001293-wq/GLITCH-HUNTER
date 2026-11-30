@@ -154,12 +154,22 @@ function startRun() {
   statusText.textContent = "SURVIVAL ACTIVE";
 }
 
+// ===== MENU UI (v1.0) =====
+const menuKreptEl = document.getElementById("menuKreptValue");
+function updateMenuKrept() {
+  if (menuKreptEl && typeof Wallet !== 'undefined') {
+    menuKreptEl.textContent = Wallet.get();
+  }
+}
+document.addEventListener("DOMContentLoaded", updateMenuKrept);
+
 function gameOver() {
   mode = "gameover";
   bankRun();
   overAt = elapsed;
   resetJoystick();
   statusText.textContent = "SYSTEM OVERLOAD";
+  updateMenuKrept();
 }
 
 function hurt(amount) {
