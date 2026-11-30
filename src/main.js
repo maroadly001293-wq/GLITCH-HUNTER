@@ -120,7 +120,8 @@ function tickHint() {
   const sec = Math.floor(runTime);
   if (sec !== lastSec && hintEl) {
     lastSec = sec;
-    hintEl.textContent = "SURVIVED " + sec + "s  |  KILLS " + kills;
+    hintEl.textContent =
+      waveLabel() + "  |  KREPT " + runKrept + "  |  KILLS " + kills;
   }
 }
 
@@ -131,6 +132,9 @@ function resetRun() {
   fx = [];
   kills = 0;
   fireTimer = 0.3;
+  runKrept = 0;
+  floats = [];
+  startWave(1);
   player.angle = 0;
   ram = 0;
   runTime = 0;
@@ -180,8 +184,7 @@ function burst(x, y) {
 }
 
 function spawnBug() {
-  const roll = Math.random();
-  const tier = roll < 0.5 ? 0 : roll < 0.85 ? 1 : 2;
+  const tier = pickTier();
   const t = BUG_TIERS[tier];
   // CAMERA (v0.4): spawn in a ring just outside the view
   const spawnAngle = Math.random() * 6.283;
@@ -196,7 +199,7 @@ function spawnBug() {
     r: t.radius,
     damage: t.damage,
     hp: BUG_HP[tier],
-    speed: t.speed[0] + Math.random() * (t.speed[1] - t.speed[0]),
+    speed: (t.speed[0] + Math.random() * (t.speed[1] - t.speed[0])) * waveSpeedMul(),
     wobble: 0.2 + Math.random() * 0.6,
     wobbleFreq: 1.5 + Math.random() * 2.5,
     phase: Math.random() * 6.283,
@@ -211,10 +214,10 @@ function updateBugs(dt) {
   runTime += dt;
   spawnTimer -= dt;
 
-  const maxBugs = Math.min(BUG_MAX, 5 + Math.floor(runTime / 8));
-  if (spawnTimer <= 0 && bugs.length < maxBugs) {
+  const maxBugs = waveMaxBugs();
+  if (waveSpawning && spawnTimer <= 0 && bugs.length < maxBugs) {
     spawnBug();
-    spawnTimer = Math.max(0.35, 1.6 - runTime * 0.02);
+    spawnTimer = waveSpawnGap();
   }
 
   for (const b of bugs) {
@@ -222,7 +225,10 @@ function updateBugs(dt) {
     const dy = player.y - b.y;
     const dist = Math.hypot(dx, dy) || 1;
     if (dist > (Math.hypot(width, height) / 2 + 40) * 1.25) {
-      b.dead = true;
+      const ra = Math.random() * 6.283;
+      const rd = Math.hypot(width, height) / 2 + 40;
+      b.x = player.x + Math.cos(ra) * rd;
+      b.y = player.y + Math.sin(ra) * rd;
       continue;
     }
     const ux = dx / dist;
@@ -300,10 +306,13 @@ function drawGameOver() {
   ctx.fillText("SYSTEM OVERLOAD", center.x, center.y - 20);
 
   ctx.font = "18px monospace";
-  ctx.fillText("SURVIVED " + Math.floor(runTime) + "s  |  KILLS " + kills, center.x, center.y + 16);
+  ctx.fillText("WAVE " + wave + "  |  KILLS " + kills, center.x, center.y + 16);
+
+  ctx.fillStyle = "#ffd23f";
+  ctx.fillText("KREPT +" + runKrept + "  (TOTAL " + Wallet.get() + ")", center.x, center.y + 44);
 
   ctx.fillStyle = "#159b08";
-  ctx.fillText("TAP TO RETRY", center.x, center.y + 52);
+  ctx.fillText("TAP TO RETRY", center.x, center.y + 80);
   ctx.restore();
 }
 
@@ -852,6 +861,7 @@ function updateWeapons(dt) {
         if (b.hp <= 0) {
           b.dead = true;
           kills++;
+          onKill(b);
           lastSec = -1;
           burst(b.x, b.y);
         }
@@ -896,6 +906,147 @@ function drawWeapons() {
     ctx.fillRect(Math.round(f.x), Math.round(f.y), 2, 2);
   }
   ctx.globalAlpha = 1;
+}
+
+// ===== WAVES (v0.7): 60s waves, clear-to-continue, krept =====
+const WAVE_DURATION = 60;
+const WAVE_BREAK = 3;
+
+// Krept drops per bug tier: [value, probability]
+const KREPT_DROPS = [
+  [[1, 1]],
+  [[1, 1]],
+  [[1, 0.62], [2, 0.33], [3, 0.05]]
+];
+
+let wave = 1;
+let waveTime = 0;
+let wavePhase = "fight";
+let waveSpawning = true;
+let breakTime = 0;
+let bannerText = "";
+let waveBanner = 0;
+let runKrept = 0;
+let floats = [];
+
+function waveMaxBugs() {
+  return Math.min(BUG_MAX, 4 + wave * 2 + Math.floor(waveTime / 10));
+}
+
+function waveSpawnGap() {
+  return Math.max(0.3, 1.5 - wave * 0.1 - waveTime * 0.01);
+}
+
+function waveSpeedMul() {
+  return Math.min(1.5, 1 + (wave - 1) * 0.04);
+}
+
+function pickTier() {
+  const small = Math.max(0.2, 0.6 - (wave - 1) * 0.04);
+  const big = Math.min(0.35, 0.08 + (wave - 1) * 0.03);
+  const r = Math.random();
+  if (r < small) return 0;
+  if (r > 1 - big) return 2;
+  return 1;
+}
+
+function rollKrept(tier) {
+  const table = KREPT_DROPS[tier];
+  const r = Math.random();
+  let acc = 0;
+  for (const entry of table) {
+    acc += entry[1];
+    if (r < acc) return entry[0];
+  }
+  return table[0][0];
+}
+
+function onKill(b) {
+  const k = rollKrept(b.tier);
+  runKrept += k;
+  Wallet.add(k);
+  if (floats.length < 40) {
+    floats.push({ x: b.x, y: b.y - 8, text: "+" + k, t: 0.9 });
+  }
+}
+
+function showBanner(text, seconds) {
+  bannerText = text;
+  waveBanner = seconds;
+}
+
+function startWave(n) {
+  wave = n;
+  waveTime = 0;
+  wavePhase = "fight";
+  waveSpawning = true;
+  spawnTimer = 0.6;
+  lastSec = -1;
+  showBanner("WAVE " + n, 2.2);
+}
+
+function waveLabel() {
+  if (wavePhase === "fight") {
+    return "WAVE " + wave + " - " + Math.max(0, Math.ceil(WAVE_DURATION - waveTime)) + "s";
+  }
+  if (wavePhase === "clear") {
+    return "WAVE " + wave + " - " + bugs.length + " LEFT";
+  }
+  return "WAVE " + wave + " CLEARED";
+}
+
+function updateWaves(dt) {
+  if (waveBanner > 0) waveBanner -= dt;
+
+  if (wavePhase === "fight") {
+    waveTime += dt;
+    if (waveTime >= WAVE_DURATION) {
+      wavePhase = "clear";
+      waveSpawning = false;
+      showBanner("KILL THEM ALL", 2.5);
+      lastSec = -1;
+    }
+  } else if (wavePhase === "clear") {
+    if (bugs.length === 0) {
+      wavePhase = "break";
+      breakTime = 0;
+      showBanner("WAVE " + wave + " CLEARED", 2.5);
+      lastSec = -1;
+    }
+  } else if (wavePhase === "break") {
+    breakTime += dt;
+    if (breakTime >= WAVE_BREAK) startWave(wave + 1);
+  }
+
+  for (const f of floats) {
+    f.y -= 28 * dt;
+    f.t -= dt;
+  }
+  floats = floats.filter((f) => f.t > 0);
+}
+
+function drawFloats() {
+  if (!floats.length) return;
+  ctx.font = "bold 13px monospace";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffd23f";
+  for (const f of floats) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, f.t * 2));
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = "start";
+}
+
+function drawWaveBanner() {
+  if (waveBanner <= 0 || !bannerText) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, waveBanner / 0.6);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#39ff14";
+  ctx.font = "bold 28px monospace";
+  ctx.fillText(bannerText, center.x, height * 0.3);
+  ctx.restore();
 }
 
 function resize() {
@@ -1206,6 +1357,7 @@ function update(dt) {
       player.angle = (player.angle || 0) + diff * Math.min(1, dt * 14);
     }
 
+    updateWaves(dt);
     updateWeapons(dt);
     updateBugs(dt);
   }
@@ -1232,12 +1384,17 @@ function render() {
     drawBugs();
     drawWeapons();
     drawPlayer();
+    drawFloats();
     ctx.restore();
 
     if (hitFlash > 0) {
       ctx.fillStyle = `rgba(57,255,20,${hitFlash * 0.5})`;
       ctx.fillRect(0, 0, width, height);
     }
+  }
+
+  if (mode === "game") {
+    drawWaveBanner();
   }
 
   if (mode === "gameover") {
