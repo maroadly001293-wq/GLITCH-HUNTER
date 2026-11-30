@@ -120,13 +120,17 @@ function tickHint() {
   const sec = Math.floor(runTime);
   if (sec !== lastSec && hintEl) {
     lastSec = sec;
-    hintEl.textContent = "SURVIVED " + sec + "s";
+    hintEl.textContent = "SURVIVED " + sec + "s  |  KILLS " + kills;
   }
 }
 
 function resetRun() {
   bugs = [];
   sparks = [];
+  bullets = [];
+  fx = [];
+  kills = 0;
+  fireTimer = 0.3;
   player.angle = 0;
   ram = 0;
   runTime = 0;
@@ -191,6 +195,7 @@ function spawnBug() {
     tier: tier,
     r: t.radius,
     damage: t.damage,
+    hp: BUG_HP[tier],
     speed: t.speed[0] + Math.random() * (t.speed[1] - t.speed[0]),
     wobble: 0.2 + Math.random() * 0.6,
     wobbleFreq: 1.5 + Math.random() * 2.5,
@@ -295,7 +300,7 @@ function drawGameOver() {
   ctx.fillText("SYSTEM OVERLOAD", center.x, center.y - 20);
 
   ctx.font = "18px monospace";
-  ctx.fillText("SURVIVED " + Math.floor(runTime) + "s", center.x, center.y + 16);
+  ctx.fillText("SURVIVED " + Math.floor(runTime) + "s  |  KILLS " + kills, center.x, center.y + 16);
 
   ctx.fillStyle = "#159b08";
   ctx.fillText("TAP TO RETRY", center.x, center.y + 52);
@@ -741,6 +746,158 @@ function drawCinematic() {
   ctx.restore();
 }
 
+// ===== WEAPONS (v0.6): auto-fire bullets, bug health =====
+const BUG_HP = [10, 20, 40];
+
+let bullets = [];
+let fx = [];
+let fireTimer = 0;
+let kills = 0;
+
+function distToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len2 = dx * dx + dy * dy;
+  let t = len2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+function pickTarget(range) {
+  let best = null;
+  let bestD = range;
+  for (const b of bugs) {
+    if (b.dead) continue;
+    const d = Math.hypot(b.x - player.x, b.y - player.y);
+    if (d < bestD) {
+      bestD = d;
+      best = b;
+    }
+  }
+  return best;
+}
+
+function impact(x, y, color, count) {
+  if (fx.length > 160) return;
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * 6.283;
+    const sp = 60 + Math.random() * 120;
+    fx.push({
+      x: x,
+      y: y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      t: 0.25,
+      c: color
+    });
+  }
+}
+
+function fireBullet(angle, weapon) {
+  const muzzle = 16;
+  const x = player.x + Math.cos(angle) * muzzle;
+  const y = player.y + Math.sin(angle) * muzzle;
+
+  bullets.push({
+    x: x,
+    y: y,
+    px: x,
+    py: y,
+    vx: Math.cos(angle) * weapon.speed,
+    vy: Math.sin(angle) * weapon.speed,
+    angle: angle,
+    life: weapon.life,
+    dmg: weapon.damage,
+    len: weapon.length,
+    w: weapon.width,
+    c: weapon.color
+  });
+
+  impact(x, y, weapon.color, 3);
+}
+
+function updateWeapons(dt) {
+  const ship = Loadout.ship();
+  const weapon = Loadout.weapon();
+
+  fireTimer -= dt;
+  if (fireTimer <= 0) {
+    const target = ship.aim === "nearest" ? pickTarget(weapon.range) : null;
+
+    if (target) {
+      fireBullet(Math.atan2(target.y - player.y, target.x - player.x), weapon);
+      fireTimer = weapon.cooldown;
+    } else if (ship.aim === "forward") {
+      fireBullet((player.angle || 0) - Math.PI / 2, weapon);
+      fireTimer = weapon.cooldown;
+    } else {
+      fireTimer = 0;
+    }
+  }
+
+  for (const bl of bullets) {
+    bl.px = bl.x;
+    bl.py = bl.y;
+    bl.x += bl.vx * dt;
+    bl.y += bl.vy * dt;
+    bl.life -= dt;
+
+    for (const b of bugs) {
+      if (b.dead) continue;
+      if (distToSegment(b.x, b.y, bl.px, bl.py, bl.x, bl.y) < b.r + 3) {
+        b.hp -= bl.dmg;
+        bl.life = 0;
+        impact(bl.x, bl.y, bl.c, 6);
+
+        if (b.hp <= 0) {
+          b.dead = true;
+          kills++;
+          lastSec = -1;
+          burst(b.x, b.y);
+        }
+        break;
+      }
+    }
+  }
+
+  bullets = bullets.filter((bl) => bl.life > 0);
+  bugs = bugs.filter((b) => !b.dead);
+
+  for (const f of fx) {
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    f.t -= dt;
+  }
+  fx = fx.filter((f) => f.t > 0);
+}
+
+function drawWeapons() {
+  for (const bl of bullets) {
+    ctx.save();
+    ctx.translate(bl.x, bl.y);
+    ctx.rotate(bl.angle);
+    ctx.fillStyle = bl.c;
+
+    ctx.globalAlpha = 0.18;
+    ctx.fillRect(-bl.len * 2.2, -bl.w * 1.8, bl.len * 2.2, bl.w * 3.6);
+
+    ctx.globalAlpha = 0.45;
+    ctx.fillRect(-bl.len * 1.2, -bl.w * 1.1, bl.len * 1.2, bl.w * 2.2);
+
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#e9feff";
+    ctx.fillRect(-bl.len * 0.2, -bl.w / 2, bl.len, bl.w);
+    ctx.restore();
+  }
+
+  for (const f of fx) {
+    ctx.globalAlpha = Math.max(0, f.t * 4);
+    ctx.fillStyle = f.c;
+    ctx.fillRect(Math.round(f.x), Math.round(f.y), 2, 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   width = window.innerWidth;
@@ -880,15 +1037,16 @@ function drawPlayer() {
   ctx.translate(player.x, player.y);
   ctx.rotate(player.angle || 0);
 
+  const ship = Loadout.ship();
   ctx.shadowBlur = 25;
-  ctx.shadowColor = "#39ff14";
-  ctx.fillStyle = "#39ff14";
+  ctx.shadowColor = ship.color;
+  ctx.fillStyle = ship.color;
 
   ctx.beginPath();
-  ctx.moveTo(0, -15);
-  ctx.lineTo(11, 10);
-  ctx.lineTo(0, 5);
-  ctx.lineTo(-11, 10);
+  ship.shape.forEach((pt, i) => {
+    if (i === 0) ctx.moveTo(pt[0], pt[1]);
+    else ctx.lineTo(pt[0], pt[1]);
+  });
   ctx.closePath();
   ctx.fill();
 
@@ -1036,8 +1194,9 @@ function update(dt) {
   }
 
   if (mode === "game") {
-    player.x += joystickInput.x * PLAYER_SPEED * dt;
-    player.y += joystickInput.y * PLAYER_SPEED * dt;
+    const shipSpeed = Loadout.ship().speed;
+    player.x += joystickInput.x * shipSpeed * dt;
+    player.y += joystickInput.y * shipSpeed * dt;
 
     const jmag = Math.hypot(joystickInput.x, joystickInput.y);
     if (jmag > 0.15) {
@@ -1047,6 +1206,7 @@ function update(dt) {
       player.angle = (player.angle || 0) + diff * Math.min(1, dt * 14);
     }
 
+    updateWeapons(dt);
     updateBugs(dt);
   }
 
@@ -1070,6 +1230,7 @@ function render() {
     ctx.save();
     ctx.translate(Math.round(width / 2 - player.x), Math.round(height / 2 - player.y));
     drawBugs();
+    drawWeapons();
     drawPlayer();
     ctx.restore();
 
