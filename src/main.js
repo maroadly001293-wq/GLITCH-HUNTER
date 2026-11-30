@@ -133,8 +133,10 @@ function resetRun() {
   kills = 0;
   fireTimer = 0.3;
   runKrept = 0;
+  runBanked = false;
+  freezeTime = 0;
   floats = [];
-  startWave(1);
+  startWave(START_WAVE);
   player.angle = 0;
   ram = 0;
   runTime = 0;
@@ -154,6 +156,7 @@ function startRun() {
 
 function gameOver() {
   mode = "gameover";
+  bankRun();
   overAt = elapsed;
   resetJoystick();
   statusText.textContent = "SYSTEM OVERLOAD";
@@ -231,6 +234,11 @@ function updateBugs(dt) {
       b.y = player.y + Math.sin(ra) * rd;
       continue;
     }
+    if (b.kind && b.kind !== "bug") {
+      stepSpecial(b, dt, dx, dy, dist);
+      continue;
+    }
+
     const ux = dx / dist;
     const uy = dy / dist;
 
@@ -277,6 +285,10 @@ function drawBugs() {
   ctx.imageSmoothingEnabled = false;
 
   for (const b of bugs) {
+    if (b.kind && b.kind !== "bug") {
+      drawSpecial(b);
+      continue;
+    }
     const spr = BUG_SPRITES[b.tier][b.frame];
     ctx.drawImage(
       spr,
@@ -774,9 +786,15 @@ function distToSegment(px, py, x1, y1, x2, y2) {
 
 function pickTarget(range) {
   let best = null;
-  let bestD = range;
+  let bestD = range > 0 ? range : Infinity;
   for (const b of bugs) {
     if (b.dead) continue;
+    if (
+      Math.abs(b.x - player.x) > width / 2 ||
+      Math.abs(b.y - player.y) > height / 2
+    ) {
+      continue;
+    }
     const d = Math.hypot(b.x - player.x, b.y - player.y);
     if (d < bestD) {
       bestD = d;
@@ -830,7 +848,7 @@ function updateWeapons(dt) {
   const weapon = Loadout.weapon();
 
   fireTimer -= dt;
-  if (fireTimer <= 0) {
+  if (fireTimer <= 0 && freezeTime <= 0) {
     const target = ship.aim === "nearest" ? pickTarget(weapon.range) : null;
 
     if (target) {
@@ -850,6 +868,14 @@ function updateWeapons(dt) {
     bl.x += bl.vx * dt;
     bl.y += bl.vy * dt;
     bl.life -= dt;
+
+    if (
+      Math.abs(bl.x - player.x) > width / 2 + 8 ||
+      Math.abs(bl.y - player.y) > height / 2 + 8
+    ) {
+      bl.life = 0;
+      continue;
+    }
 
     for (const b of bugs) {
       if (b.dead) continue;
@@ -950,8 +976,7 @@ function pickTier() {
   return 1;
 }
 
-function rollKrept(tier) {
-  const table = KREPT_DROPS[tier];
+function rollKrept(table) {
   const r = Math.random();
   let acc = 0;
   for (const entry of table) {
@@ -962,9 +987,9 @@ function rollKrept(tier) {
 }
 
 function onKill(b) {
-  const k = rollKrept(b.tier);
+  const k = rollKrept(dropTable(b));
   runKrept += k;
-  Wallet.add(k);
+  if (b.kind && b.kind !== "bug") impact(b.x, b.y, b.color || "#ffffff", 12);
   if (floats.length < 40) {
     floats.push({ x: b.x, y: b.y - 8, text: "+" + k, t: 0.9 });
   }
@@ -981,8 +1006,10 @@ function startWave(n) {
   wavePhase = "fight";
   waveSpawning = true;
   spawnTimer = 0.6;
+  specialTimer.glitch = 2;
+  specialTimer.popup = 4;
   lastSec = -1;
-  showBanner("WAVE " + n, 2.2);
+  showBanner(waveBannerText(n), 2.6);
 }
 
 function waveLabel() {
@@ -1032,6 +1059,7 @@ function drawFloats() {
   ctx.fillStyle = "#ffd23f";
   for (const f of floats) {
     ctx.globalAlpha = Math.max(0, Math.min(1, f.t * 2));
+    ctx.fillStyle = f.c || "#ffd23f";
     ctx.fillText(f.text, f.x, f.y);
   }
   ctx.globalAlpha = 1;
@@ -1044,8 +1072,282 @@ function drawWaveBanner() {
   ctx.globalAlpha = Math.min(1, waveBanner / 0.6);
   ctx.textAlign = "center";
   ctx.fillStyle = "#39ff14";
-  ctx.font = "bold 28px monospace";
+  const bannerSize = bannerText.length > 14 ? 20 : 28;
+  ctx.font = "bold " + bannerSize + "px monospace";
   ctx.fillText(bannerText, center.x, height * 0.3);
+  ctx.restore();
+}
+
+// ===== SPECIALS (v0.8): glitch + pop-up enemies, freeze, krept theft =====
+const START_WAVE = 1;
+const SPECIALS = {
+  glitch: { unlock: 3, hp: 30, r: 20, speed: [30, 42], gap: [7, 11], color: "#ff2bd6" },
+  popup: { unlock: 5, hp: 80, r: 26, speed: [18, 26], gap: [14, 20], color: "#ff9d00" }
+};
+
+const GLITCH_DROPS = [[1, 0.6], [2, 0.4]];
+const POPUP_DROPS = [[2, 0.6], [3, 0.3], [4, 0.1]];
+const GLITCH_COLORS = ["#ff2bd6", "#00f0ff", "#ffe600", "#ff3b30", "#ffffff", "#7a00ff"];
+const FREEZE_TIME = 3;
+const POPUP_STEAL_MIN = 5;
+const POPUP_STEAL_MAX = 50;
+
+const POPUP_TEXTS = [
+  ["FREE", "KREPT!!"],
+  ["YOU WON", "1000 K!"],
+  ["HOT DEAL", "-90% OFF"],
+  ["CLAIM", "GIFT NOW"]
+];
+
+let freezeTime = 0;
+let runBanked = true;
+const specialTimer = { glitch: 2, popup: 4 };
+
+function makePopupSprite(lines) {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 46;
+  const g = c.getContext("2d");
+
+  g.fillStyle = "#fff4c2";
+  g.fillRect(0, 0, 64, 46);
+  g.fillStyle = "#ff9d00";
+  g.fillRect(0, 0, 64, 11);
+  g.strokeStyle = "#ff9d00";
+  g.lineWidth = 2;
+  g.strokeRect(1, 1, 62, 44);
+
+  g.fillStyle = "#ffffff";
+  g.font = "bold 8px monospace";
+  g.fillText("AD", 4, 9);
+
+  g.fillStyle = "#e63946";
+  g.fillRect(52, 2, 9, 7);
+  g.strokeStyle = "#ffffff";
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(54, 3.5);
+  g.lineTo(59, 7.5);
+  g.moveTo(59, 3.5);
+  g.lineTo(54, 7.5);
+  g.stroke();
+
+  g.textAlign = "center";
+  g.fillStyle = "#d00000";
+  g.font = "bold 11px monospace";
+  g.fillText(lines[0], 32, 25);
+  g.font = "bold 9px monospace";
+  g.fillText(lines[1], 32, 38);
+  return c;
+}
+
+const POPUP_SPRITES = POPUP_TEXTS.map(makePopupSprite);
+
+function dropTable(b) {
+  if (b.kind === "glitch") return GLITCH_DROPS;
+  if (b.kind === "popup") return POPUP_DROPS;
+  return KREPT_DROPS[b.tier];
+}
+
+function waveBannerText(n) {
+  let t = "WAVE " + n;
+  if (n === SPECIALS.glitch.unlock) t += " - NEW: GLITCH";
+  if (n === SPECIALS.popup.unlock) t += " - NEW: POP-UPS";
+  return t;
+}
+
+function bankRun() {
+  if (runBanked) return;
+  runBanked = true;
+  if (runKrept > 0) Wallet.add(runKrept);
+}
+
+function specialCap(kind) {
+  if (kind === "glitch") {
+    return Math.min(3, 1 + Math.floor((wave - SPECIALS.glitch.unlock) / 2));
+  }
+  return Math.min(2, 1 + Math.floor((wave - SPECIALS.popup.unlock) / 2));
+}
+
+function morphGlitch(b) {
+  b.shapes = [];
+  for (let i = 0; i < 6; i++) {
+    b.shapes.push({
+      k: Math.floor(Math.random() * 4),
+      ox: (Math.random() - 0.5) * 30,
+      oy: (Math.random() - 0.5) * 30,
+      w: 8 + Math.random() * 22,
+      h: 6 + Math.random() * 20,
+      c: GLITCH_COLORS[Math.floor(Math.random() * GLITCH_COLORS.length)],
+      a: 0.55 + Math.random() * 0.45
+    });
+  }
+  b.morphT = 0.06 + Math.random() * 0.08;
+}
+
+function spawnSpecial(kind) {
+  const def = SPECIALS[kind];
+  const a = Math.random() * 6.283;
+  const d = Math.hypot(width, height) / 2 + 40;
+
+  const b = {
+    kind: kind,
+    x: player.x + Math.cos(a) * d,
+    y: player.y + Math.sin(a) * d,
+    r: def.r,
+    hp: def.hp,
+    maxHp: def.hp,
+    speed: def.speed[0] + Math.random() * (def.speed[1] - def.speed[0]),
+    damage: 0,
+    tier: 0,
+    phase: Math.random() * 6.283,
+    color: def.color,
+    dead: false
+  };
+
+  if (kind === "glitch") {
+    b.tpT = 1 + Math.random() * 1.5;
+    morphGlitch(b);
+  } else {
+    b.sprite = POPUP_SPRITES[Math.floor(Math.random() * POPUP_SPRITES.length)];
+  }
+  bugs.push(b);
+}
+
+function updateSpecials(dt) {
+  if (freezeTime > 0) freezeTime = Math.max(0, freezeTime - dt);
+  if (!waveSpawning) return;
+
+  for (const kind of ["glitch", "popup"]) {
+    const def = SPECIALS[kind];
+    if (wave < def.unlock) continue;
+
+    specialTimer[kind] -= dt;
+    if (specialTimer[kind] <= 0) {
+      const alive = bugs.filter((b) => b.kind === kind).length;
+      if (alive < specialCap(kind)) spawnSpecial(kind);
+      specialTimer[kind] = def.gap[0] + Math.random() * (def.gap[1] - def.gap[0]);
+    }
+  }
+}
+
+function freezePlayer() {
+  freezeTime = FREEZE_TIME;
+  if (navigator.vibrate) navigator.vibrate([60, 30, 60]);
+}
+
+function popupSteal() {
+  const want =
+    POPUP_STEAL_MIN +
+    Math.floor(Math.random() * (POPUP_STEAL_MAX - POPUP_STEAL_MIN + 1));
+  const took = Math.min(runKrept, want);
+  runKrept -= took;
+  lastSec = -1;
+  if (navigator.vibrate) navigator.vibrate(80);
+  if (floats.length < 40) {
+    floats.push({
+      x: player.x,
+      y: player.y - 22,
+      text: took > 0 ? "-" + took + " KREPT" : "0 KREPT TO STEAL",
+      t: 1.4,
+      c: "#ff3b30"
+    });
+  }
+}
+
+function teleportGlitch(b) {
+  impact(b.x, b.y, "#ff2bd6", 6);
+  let nx = b.x;
+  let ny = b.y;
+  for (let i = 0; i < 6; i++) {
+    nx = player.x + (Math.random() * 2 - 1) * (width / 2 - 24);
+    ny = player.y + (Math.random() * 2 - 1) * (height / 2 - 24);
+    if (Math.hypot(nx - player.x, ny - player.y) >= 90) break;
+  }
+  b.x = nx;
+  b.y = ny;
+  impact(nx, ny, "#00f0ff", 6);
+  b.tpT = 1.2 + Math.random() * 1.6;
+}
+
+function stepSpecial(b, dt, dx, dy, dist) {
+  b.x += (dx / dist) * b.speed * dt;
+  b.y += (dy / dist) * b.speed * dt;
+
+  if (b.kind === "glitch") {
+    b.morphT -= dt;
+    if (b.morphT <= 0) morphGlitch(b);
+
+    b.tpT -= dt;
+    if (b.tpT <= 0) teleportGlitch(b);
+
+    if (dist < b.r + PLAYER_HIT_R) {
+      b.dead = true;
+      impact(b.x, b.y, "#ff2bd6", 12);
+      freezePlayer();
+    }
+  } else if (dist < b.r + PLAYER_HIT_R) {
+    b.dead = true;
+    impact(b.x, b.y, "#ff9d00", 10);
+    popupSteal();
+  }
+}
+
+function drawSpecial(b) {
+  if (b.kind === "glitch") {
+    const jit = b.tpT < 0.25 ? 2 : 1;
+    for (const sh of b.shapes) {
+      ctx.globalAlpha = sh.a;
+      ctx.fillStyle = sh.c;
+      const x = b.x + sh.ox * jit;
+      const y = b.y + sh.oy * jit;
+
+      if (sh.k === 0) {
+        ctx.fillRect(x - sh.w / 2, y - sh.h / 2, sh.w, sh.h);
+      } else if (sh.k === 1) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - sh.h / 2);
+        ctx.lineTo(x + sh.w / 2, y + sh.h / 2);
+        ctx.lineTo(x - sh.w / 2, y + sh.h / 2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (sh.k === 2) {
+        ctx.beginPath();
+        ctx.arc(x, y, sh.w / 3, 0, 6.283);
+        ctx.fill();
+      } else {
+        ctx.fillRect(x - sh.w, y - 1.5, sh.w * 2, 3);
+      }
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
+
+  const bob = Math.sin(elapsed * 2 + b.phase) * 2;
+  ctx.globalAlpha = 0.9 + 0.1 * Math.sin(elapsed * 9 + b.phase);
+  ctx.drawImage(b.sprite, Math.round(b.x - 32), Math.round(b.y - 23 + bob));
+  ctx.globalAlpha = 1;
+
+  const frac = Math.max(0, b.hp / b.maxHp);
+  ctx.fillStyle = "#400000";
+  ctx.fillRect(Math.round(b.x - 20), Math.round(b.y - 31), 40, 3);
+  ctx.fillStyle = "#ff3b30";
+  ctx.fillRect(Math.round(b.x - 20), Math.round(b.y - 31), Math.round(40 * frac), 3);
+}
+
+function drawFreezeFx() {
+  if (freezeTime <= 0) return;
+  const a = 0.5 + 0.5 * Math.sin(elapsed * 18);
+  ctx.save();
+  ctx.strokeStyle = "rgba(0,240,255," + (0.4 + a * 0.5).toFixed(2) + ")";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, 24 + a * 4, 0, 6.283);
+  ctx.stroke();
+  ctx.fillStyle = "#00f0ff";
+  ctx.font = "bold 13px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("FROZEN " + freezeTime.toFixed(1) + "s", player.x, player.y - 34);
   ctx.restore();
 }
 
@@ -1190,8 +1492,14 @@ function drawPlayer() {
 
   const ship = Loadout.ship();
   ctx.shadowBlur = 25;
-  ctx.shadowColor = ship.color;
-  ctx.fillStyle = ship.color;
+  const shipColor =
+    freezeTime > 0
+      ? Math.floor(elapsed * 14) % 2
+        ? "#00f0ff"
+        : "#ffffff"
+      : ship.color;
+  ctx.shadowColor = shipColor;
+  ctx.fillStyle = shipColor;
 
   ctx.beginPath();
   ship.shape.forEach((pt, i) => {
@@ -1266,6 +1574,7 @@ function updateCinematic(dt) {
 function returnToMenu() {
   mode = "menu";
   resetJoystick();
+  bankRun();
   resetRun();
   cinematicTime = 0;
   shockwave = 0;
@@ -1345,12 +1654,12 @@ function update(dt) {
   }
 
   if (mode === "game") {
-    const shipSpeed = Loadout.ship().speed;
+    const shipSpeed = freezeTime > 0 ? 0 : Loadout.ship().speed;
     player.x += joystickInput.x * shipSpeed * dt;
     player.y += joystickInput.y * shipSpeed * dt;
 
     const jmag = Math.hypot(joystickInput.x, joystickInput.y);
-    if (jmag > 0.15) {
+    if (jmag > 0.15 && freezeTime <= 0) {
       const want = Math.atan2(joystickInput.x, -joystickInput.y);
       let diff = want - (player.angle || 0);
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
@@ -1358,6 +1667,7 @@ function update(dt) {
     }
 
     updateWaves(dt);
+    updateSpecials(dt);
     updateWeapons(dt);
     updateBugs(dt);
   }
@@ -1385,6 +1695,7 @@ function render() {
     drawWeapons();
     drawPlayer();
     drawFloats();
+    drawFreezeFx();
     ctx.restore();
 
     if (hitFlash > 0) {

@@ -5,7 +5,7 @@ const WEAPONS = {
     damage: 10,
     cooldown: 0.5,
     speed: 520,
-    range: 320,
+    range: 0,
     life: 0.9,
     length: 16,
     width: 3,
