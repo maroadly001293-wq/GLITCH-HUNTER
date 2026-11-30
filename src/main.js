@@ -249,6 +249,14 @@ function updateBugs(dt) {
       continue;
     }
 
+    if (b.fleeing) {
+      b.x -= (dx / dist) * b.speed * dt;
+      b.y -= (dy / dist) * b.speed * dt;
+      b.anim += dt * b.animSpeed;
+      b.frame = Math.floor(b.anim) % 2;
+      continue;
+    }
+
     const ux = dx / dist;
     const uy = dy / dist;
 
@@ -317,24 +325,55 @@ function drawBugs() {
   ctx.globalAlpha = 1;
 }
 
+// ===== DEATH SCREEN & GLITCH (v1.1) =====
+const deathSkullImg = new Image();
+deathSkullImg.src = "assets/death-skull.png";
+
 function drawGameOver() {
   ctx.save();
-  ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+  
+  // Screen Glitch Effect (Scratch)
+  const glitchOffset = Math.random() < 0.1 ? (Math.random() - 0.5) * 10 : 0;
+  ctx.translate(glitchOffset, 0);
+
+  // Dark background
+  ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
   ctx.fillRect(0, 0, width, height);
 
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#39ff14";
-  ctx.font = "bold 30px monospace";
-  ctx.fillText("SYSTEM OVERLOAD", center.x, center.y - 20);
+  // Red/Neon scanlines effect on death
+  ctx.fillStyle = "rgba(255, 0, 0, 0.05)";
+  for(let i = 0; i < height; i += 4) {
+      ctx.fillRect(0, i, width, 1);
+  }
 
+  ctx.textAlign = "center";
+  
+  // Skull Image
+  if (deathSkullImg.complete) {
+    const imgSize = Math.min(width, height) * 0.25;
+    ctx.drawImage(deathSkullImg, center.x - imgSize/2, center.y - 80 - imgSize/2, imgSize, imgSize);
+  } else {
+    ctx.fillStyle = "#39ff14";
+    ctx.font = "bold 40px monospace";
+    ctx.fillText("⚠️", center.x, center.y - 60);
+  }
+
+  // Text
+  ctx.fillStyle = "#ff003c"; // Red overload
+  ctx.font = "bold 32px monospace";
+  ctx.fillText("SYSTEM OVERLOAD", center.x, center.y + 20);
+
+  ctx.fillStyle = "#39ff14";
   ctx.font = "18px monospace";
-  ctx.fillText("WAVE " + wave + "  |  KILLS " + kills, center.x, center.y + 16);
+  ctx.fillText("WAVE " + wave + "  |  KILLS " + kills, center.x, center.y + 60);
 
   ctx.fillStyle = "#ffd23f";
-  ctx.fillText("KREPT +" + runKrept + "  (TOTAL " + Wallet.get() + ")", center.x, center.y + 44);
+  ctx.fillText("KREPT +" + runKrept + "  (TOTAL " + Wallet.get() + ")", center.x, center.y + 90);
 
   ctx.fillStyle = "#159b08";
-  ctx.fillText("TAP TO RETRY", center.x, center.y + 80);
+  ctx.font = "bold 16px monospace";
+  ctx.fillText("[ TAP TO RETRY ]", center.x, center.y + 140);
+  
   ctx.restore();
 }
 
@@ -887,6 +926,25 @@ function updateWeapons(dt) {
       continue;
     }
 
+    if (wavePhase === "boss_fight" && boss) {
+      if (distToSegment(boss.x, boss.y, bl.px, bl.py, bl.x, bl.y) < boss.r + 3) {
+        boss.hp -= bl.dmg;
+        bl.life = 0;
+        impact(bl.x, bl.y, bl.c, 6);
+        if (boss.hp <= 0) {
+          boss.hp = 0;
+          wavePhase = "break";
+          breakTime = 0;
+          showBanner("VIRUS-T7 DEFEATED", 3);
+          runKrept += 200;
+          Wallet.add(200);
+          boss = null;
+          wave++;
+        }
+        continue;
+      }
+    }
+
     for (const b of bugs) {
       if (b.dead) continue;
       if (distToSegment(b.x, b.y, bl.px, bl.py, bl.x, bl.y) < b.r + 3) {
@@ -1052,7 +1110,13 @@ function updateWaves(dt) {
     }
   } else if (wavePhase === "break") {
     breakTime += dt;
-    if (breakTime >= WAVE_BREAK) startWave(wave + 1);
+    if (breakTime >= WAVE_BREAK) {
+      if (wave % 6 === 0) {
+        startBossCinematic();
+      } else {
+        startWave(wave + 1);
+      }
+    }
   }
 
   for (const f of floats) {
@@ -1359,6 +1423,177 @@ function drawFreezeFx() {
   ctx.textAlign = "center";
   ctx.fillText("FROZEN " + freezeTime.toFixed(1) + "s", player.x, player.y - 34);
   ctx.restore();
+}
+
+
+// ===== BOSS SYSTEM (v1.0) =====
+const bossImg = new Image();
+bossImg.src = "assets/virus-t7.png";
+const warningImg = new Image();
+warningImg.src = "assets/warning.png";
+
+let boss = null;
+let bossFlash = 0;
+
+function startBossCinematic() {
+  wavePhase = "boss_warning";
+  waveTime = 0;
+  showBanner("WARNING: BOSS INCOMING", 3.5);
+  statusText.textContent = "DANGER DETECTED";
+  if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+}
+
+function initBoss() {
+  boss = {
+    x: center.x,
+    y: center.y - 200,
+    r: 50,
+    hp: 1000,
+    maxHp: 1000,
+    phase: 1,
+    state: "idle",
+    timer: 1.5,
+    attackType: null,
+    telegraph: 0,
+    angle: 0
+  };
+  wavePhase = "boss_fight";
+  showBanner("VIRUS-T7", 3);
+  statusText.textContent = "BOSS FIGHT";
+}
+
+function updateBoss(dt) {
+  if (wavePhase === "boss_warning") {
+    waveTime += dt;
+    for (const b of bugs) {
+      b.fleeing = true;
+      b.speed = 400; 
+    }
+    if (waveTime > 3.5) {
+      bugs = []; 
+      initBoss();
+    }
+    return;
+  }
+
+  if (wavePhase !== "boss_fight" || !boss) return;
+
+  if (boss.hp < boss.maxHp * 0.33) boss.phase = 3;
+  else if (boss.hp < boss.maxHp * 0.66) boss.phase = 2;
+
+  const dx = player.x - boss.x;
+  const dy = player.y - boss.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const speed = boss.phase === 3 ? 60 : (boss.phase === 2 ? 40 : 25);
+
+  if (boss.state === "idle" || boss.state === "telegraph") {
+    boss.x += (dx / dist) * speed * dt;
+    boss.y += (dy / dist) * speed * dt;
+  }
+
+  boss.timer -= dt;
+
+  if (boss.state === "idle" && boss.timer <= 0) {
+    boss.state = "telegraph";
+    boss.telegraph = 1.0; 
+    if (boss.phase === 3 && Math.random() < 0.3) {
+      boss.attackType = "ram"; 
+    } else if (boss.phase >= 2 && Math.random() < 0.5) {
+      boss.attackType = "dash";
+    } else {
+      boss.attackType = "shoot";
+    }
+  } else if (boss.state === "telegraph") {
+    boss.telegraph -= dt;
+    if (boss.telegraph <= 0) {
+      if (boss.attackType === "ram") {
+        if (Math.hypot(player.x - boss.x, player.y - boss.y) < 300) {
+           hurt(10);
+           bossFlash = 0.5;
+           if (navigator.vibrate) navigator.vibrate([200, 50, 200]);
+        }
+      } else if (boss.attackType === "dash") {
+        boss.x = player.x;
+        boss.y = player.y;
+        hurt(5);
+        bossFlash = 0.3;
+      } else if (boss.attackType === "shoot") {
+        for (let i = -1; i <= 1; i++) {
+          const a = Math.atan2(dy, dx) + (i * 0.3);
+          bullets.push({
+            x: boss.x, y: boss.y, px: boss.x, py: boss.y,
+            vx: Math.cos(a) * 300, vy: Math.sin(a) * 300,
+            life: 2, dmg: 4, len: 10, w: 4, c: "#ff003c"
+          });
+        }
+      }
+      boss.state = "idle";
+      boss.timer = boss.phase === 3 ? 1.2 : (boss.phase === 2 ? 1.8 : 2.5);
+    }
+  }
+
+  if (dist < boss.r + PLAYER_HIT_R) {
+    hurt(2);
+  }
+
+  if (bossFlash > 0) bossFlash -= dt;
+}
+
+function drawBoss() {
+  if (wavePhase === "boss_warning") {
+    if (warningImg.complete) {
+      ctx.globalAlpha = 0.5 + Math.sin(elapsed * 10) * 0.5;
+      ctx.drawImage(warningImg, center.x - 100, center.y - 100, 200, 200);
+      ctx.globalAlpha = 1;
+    }
+    return;
+  }
+
+  if (wavePhase !== "boss_fight" || !boss) return;
+
+  if (boss.state === "telegraph") {
+    ctx.fillStyle = "rgba(255, 0, 0, 0.3)";
+    if (boss.attackType === "ram") {
+      ctx.beginPath();
+      ctx.arc(boss.x, boss.y, 300, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (boss.attackType === "dash") {
+      ctx.beginPath();
+      ctx.moveTo(boss.x, boss.y);
+      ctx.lineTo(player.x, player.y);
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = "rgba(255, 0, 0, 0.3)";
+      ctx.stroke();
+    }
+  }
+
+  ctx.save();
+  if (bossFlash > 0) ctx.globalAlpha = 0.5;
+  if (bossImg.complete) {
+    const size = 150;
+    ctx.drawImage(bossImg, boss.x - size/2, boss.y - size/2, size, size);
+  } else {
+    ctx.fillStyle = "#ff003c";
+    ctx.beginPath();
+    ctx.arc(boss.x, boss.y, boss.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const hpBarW = width * 0.8;
+  const hpBarX = center.x - hpBarW / 2;
+  const hpBarY = 60;
+  ctx.fillStyle = "#400000";
+  ctx.fillRect(hpBarX, hpBarY, hpBarW, 15);
+  ctx.fillStyle = "#ff003c";
+  ctx.fillRect(hpBarX, hpBarY, hpBarW * (Math.max(0, boss.hp) / boss.maxHp), 15);
+  ctx.strokeStyle = "#fff";
+  ctx.strokeRect(hpBarX, hpBarY, hpBarW, 15);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 12px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("VIRUS-T7 [PHASE " + boss.phase + "]", center.x, hpBarY - 5);
+  ctx.textAlign = "start";
 }
 
 function resize() {
@@ -1677,9 +1912,13 @@ function update(dt) {
     }
 
     updateWaves(dt);
-    updateSpecials(dt);
+    if (wavePhase === "boss_warning" || wavePhase === "boss_fight") {
+      updateBoss(dt);
+    } else {
+      updateSpecials(dt);
+      updateBugs(dt);
+    }
     updateWeapons(dt);
-    updateBugs(dt);
   }
 
   if (hitFlash > 0) {
@@ -1716,6 +1955,7 @@ function render() {
 
   if (mode === "game") {
     drawWaveBanner();
+    drawBoss();
   }
 
   if (mode === "gameover") {
