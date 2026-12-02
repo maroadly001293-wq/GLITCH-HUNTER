@@ -36,6 +36,22 @@ const player = {
   visible: false
 };
 
+// ===== BOSS STATE (v2.0) =====
+const BOSS_WARNING_TIME = 2.8;
+const BOSS_INTRO_TIME = 1.6;
+const BOSS_GRACE = 0.7;
+let boss = null;
+let pendingBossDef = null;
+let bossTimer = 0;
+let bossFlash = 0;
+let bossGrace = 0;
+let bossDefeatedWave = 0;
+let enemyBullets = [];
+let bossRings = [];
+let arena = null;
+let camReturn = 0;
+const cam = { x: 0, y: 0 };
+
 const threats = Array.from({ length: 18 }, (_, i) => ({
   angle: (Math.PI * 2 * i) / 18,
   radius: 105 + Math.random() * 100,
@@ -136,6 +152,18 @@ function resetRun() {
   runBanked = false;
   freezeTime = 0;
   floats = [];
+  boss = null;
+  pendingBossDef = null;
+  bossTimer = 0;
+  bossFlash = 0;
+  bossGrace = 0;
+  bossDefeatedWave = 0;
+  enemyBullets = [];
+  bossRings = [];
+  arena = null;
+  camReturn = 0;
+  cam.x = player.x;
+  cam.y = player.y;
   startWave(START_WAVE);
   player.angle = 0;
   ram = 0;
@@ -150,6 +178,8 @@ function startRun() {
   resetRun();
   player.x = center.x;
   player.y = center.y;
+  cam.x = player.x;
+  cam.y = player.y;
   mode = "game";
   statusText.textContent = "SURVIVAL ACTIVE";
 }
@@ -333,7 +363,9 @@ function drawGameOver() {
   ctx.save();
   
   // Screen Glitch Effect (Scratch)
-  const glitchOffset = Math.random() < 0.1 ? (Math.random() - 0.5) * 10 : 0;
+  const sinceOver = elapsed - overAt;
+  const glitchBurst = sinceOver < 0.25 || sinceOver % 2.6 > 2.35;
+  const glitchOffset = glitchBurst ? (Math.random() - 0.5) * 14 : 0;
   ctx.translate(glitchOffset, 0);
 
   // Dark background
@@ -839,8 +871,8 @@ function pickTarget(range) {
   for (const b of bugs) {
     if (b.dead) continue;
     if (
-      Math.abs(b.x - player.x) > width / 2 ||
-      Math.abs(b.y - player.y) > height / 2
+      Math.abs(b.x - cam.x) > width / 2 ||
+      Math.abs(b.y - cam.y) > height / 2
     ) {
       continue;
     }
@@ -848,6 +880,17 @@ function pickTarget(range) {
     if (d < bestD) {
       bestD = d;
       best = b;
+    }
+  }
+  if (boss && wavePhase === "boss_fight") {
+    const d = Math.hypot(boss.x - player.x, boss.y - player.y);
+    if (
+      d < bestD &&
+      Math.abs(boss.x - cam.x) < width / 2 &&
+      Math.abs(boss.y - cam.y) < height / 2
+    ) {
+      bestD = d;
+      best = boss;
     }
   }
   return best;
@@ -919,8 +962,8 @@ function updateWeapons(dt) {
     bl.life -= dt;
 
     if (
-      Math.abs(bl.x - player.x) > width / 2 + 8 ||
-      Math.abs(bl.y - player.y) > height / 2 + 8
+      Math.abs(bl.x - cam.x) > width / 2 + 8 ||
+      Math.abs(bl.y - cam.y) > height / 2 + 8
     ) {
       bl.life = 0;
       continue;
@@ -931,16 +974,7 @@ function updateWeapons(dt) {
         boss.hp -= bl.dmg;
         bl.life = 0;
         impact(bl.x, bl.y, bl.c, 6);
-        if (boss.hp <= 0) {
-          boss.hp = 0;
-          wavePhase = "break";
-          breakTime = 0;
-          showBanner("VIRUS-T7 DEFEATED", 3);
-          runKrept += 200;
-          Wallet.add(200);
-          boss = null;
-          wave++;
-        }
+        if (boss.hp <= 0) killBoss();
         continue;
       }
     }
@@ -1063,9 +1097,11 @@ function onKill(b) {
   }
 }
 
-function showBanner(text, seconds) {
+let bannerColor = "#39ff14";
+function showBanner(text, seconds, color) {
   bannerText = text;
   waveBanner = seconds;
+  bannerColor = color || "#39ff14";
 }
 
 function startWave(n) {
@@ -1081,6 +1117,9 @@ function startWave(n) {
 }
 
 function waveLabel() {
+  if (wavePhase.indexOf("boss_") === 0) {
+    return "BOSS FIGHT";
+  }
   if (wavePhase === "fight") {
     return "WAVE " + wave + " - " + Math.max(0, Math.ceil(WAVE_DURATION - waveTime)) + "s";
   }
@@ -1111,7 +1150,7 @@ function updateWaves(dt) {
   } else if (wavePhase === "break") {
     breakTime += dt;
     if (breakTime >= WAVE_BREAK) {
-      if (wave % 6 === 0) {
+      if (BossRegistry.isBossWave(wave) && bossDefeatedWave !== wave) {
         startBossCinematic();
       } else {
         startWave(wave + 1);
@@ -1145,7 +1184,7 @@ function drawWaveBanner() {
   ctx.save();
   ctx.globalAlpha = Math.min(1, waveBanner / 0.6);
   ctx.textAlign = "center";
-  ctx.fillStyle = "#39ff14";
+  ctx.fillStyle = bannerColor;
   const bannerSize = bannerText.length > 14 ? 20 : 28;
   ctx.font = "bold " + bannerSize + "px monospace";
   ctx.fillText(bannerText, center.x, height * 0.3);
@@ -1426,173 +1465,422 @@ function drawFreezeFx() {
 }
 
 
-// ===== BOSS SYSTEM (v1.0) =====
-const bossImg = new Image();
-bossImg.src = "assets/virus-t7.png";
+// ===== BOSS SYSTEM (v2.0): modular engine =====
+// Boss data and attacks live in src/bosses/*.js (see virus-t7.js).
+// This section only runs whatever BossRegistry gives it, so adding a new boss
+// never needs a change here.
 const warningImg = new Image();
 warningImg.src = "assets/warning.png";
 
-let boss = null;
-let bossFlash = 0;
+function isBossPhase() {
+  return wavePhase.indexOf("boss_") === 0;
+}
+
+// the player (and boss) can not leave the arena while a boss is alive
+function clampToArena(obj, margin) {
+  if (!arena) return;
+  obj.x = Math.max(arena.cx - arena.hw + margin, Math.min(arena.cx + arena.hw - margin, obj.x));
+  obj.y = Math.max(arena.cy - arena.hh + margin, Math.min(arena.cy + arena.hh - margin, obj.y));
+}
+
+// normal play: camera = player. boss fight: camera frozen on the arena.
+function updateCamera(dt) {
+  const tx = arena ? arena.cx : player.x;
+  const ty = arena ? arena.cy : player.y;
+  if (!arena && camReturn > 0) {
+    camReturn -= dt;
+    const k = Math.min(1, dt * 7);
+    cam.x += (tx - cam.x) * k;
+    cam.y += (ty - cam.y) * k;
+    if (camReturn <= 0) {
+      cam.x = tx;
+      cam.y = ty;
+    }
+  } else {
+    cam.x = tx;
+    cam.y = ty;
+  }
+}
+
+// damage with grace time so a boss can never chain-hit the player
+function bossHurt(amount) {
+  if (bossGrace > 0 || mode !== "game") return false;
+  hurt(amount);
+  bossGrace = BOSS_GRACE;
+  return true;
+}
+
+const bossApi = {
+  player: player,
+  hitRadius: PLAYER_HIT_R,
+  hurt(amount) {
+    return bossHurt(amount);
+  },
+  shoot(o) {
+    if (enemyBullets.length > 60) return;
+    enemyBullets.push({
+      x: o.x,
+      y: o.y,
+      vx: Math.cos(o.angle) * o.speed,
+      vy: Math.sin(o.angle) * o.speed,
+      r: o.radius || 5,
+      dmg: o.damage || 10,
+      c: o.color || "#ff003c",
+      life: o.life || 3
+    });
+  },
+  ring(x, y, r, c) {
+    bossRings.push({ x: x, y: y, r: r, c: c || "#ff003c", t: 0.35, max: 0.35 });
+  },
+  flash(t) {
+    bossFlash = t;
+  },
+  vibrate(p) {
+    if (navigator.vibrate) navigator.vibrate(p);
+  }
+};
 
 function startBossCinematic() {
+  pendingBossDef = BossRegistry.forWave(wave);
+  if (!pendingBossDef) {
+    startWave(wave + 1);
+    return;
+  }
   wavePhase = "boss_warning";
-  waveTime = 0;
-  showBanner("WARNING: BOSS INCOMING", 3.5);
+  waveSpawning = false;
+  bossTimer = 0;
+  showBanner("BOSS IS COMING!!!", BOSS_WARNING_TIME, "#ff003c");
   statusText.textContent = "DANGER DETECTED";
   if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
 }
 
-function initBoss() {
+// every creature runs away from the player and off the screen edges
+function fleeBugs(dt) {
+  for (const b of bugs) {
+    const dx = b.x - player.x;
+    const dy = b.y - player.y;
+    const d = Math.hypot(dx, dy) || 1;
+    b.x += (dx / d) * 520 * dt;
+    b.y += (dy / d) * 520 * dt;
+    if (b.animSpeed) {
+      b.anim = (b.anim || 0) + dt * b.animSpeed;
+      b.frame = Math.floor(b.anim) % 2;
+    }
+  }
+  bugs = bugs.filter(
+    (b) =>
+      b.dead ||
+      (Math.abs(b.x - cam.x) < width / 2 + 90 && Math.abs(b.y - cam.y) < height / 2 + 90)
+  );
+}
+
+function getBossSprites(def) {
+  if (def._sprites) return def._sprites;
+  const s = def.sprite;
+  def._sprites = s.outline.map((outline, i) =>
+    BossRegistry.buildSprite(
+      s.rows,
+      s.scale,
+      s.body,
+      s.eyes[Math.min(i, s.eyes.length - 1)],
+      outline
+    )
+  );
+  return def._sprites;
+}
+
+// the boss drops in from the top, the arena closes around the player
+function beginBossIntro() {
+  const def = pendingBossDef;
+  bugs = [];
+  arena = { cx: player.x, cy: player.y, hw: width / 2, hh: height / 2 };
   boss = {
-    x: center.x,
-    y: center.y - 200,
-    r: 50,
-    hp: 1000,
-    maxHp: 1000,
-    phase: 1,
-    state: "idle",
-    timer: 1.5,
-    attackType: null,
-    telegraph: 0,
-    angle: 0
+    def: def,
+    x: arena.cx,
+    y: arena.cy - arena.hh - 120,
+    startY: arena.cy - arena.hh - 120,
+    homeY: arena.cy - arena.hh + Math.max(height * 0.3, 235),
+    r: def.radius,
+    hp: def.maxHp,
+    maxHp: def.maxHp,
+    phaseIdx: 0,
+    state: "intro",
+    timer: 0,
+    t: 0,
+    anim: 0,
+    attackName: null,
+    lastAttack: null,
+    data: {}
   };
-  wavePhase = "boss_fight";
-  showBanner("VIRUS-T7", 3);
-  statusText.textContent = "BOSS FIGHT";
+  getBossSprites(def);
+
+  if (def.entryRamRelief > 0) {
+    const before = ram;
+    ram = ram * (1 - def.entryRamRelief);
+    setRam();
+    if (before >= 1) {
+      floats.push({
+        x: player.x,
+        y: player.y - 28,
+        text: "RAM -" + Math.round(before - ram) + "%",
+        t: 1.8
+      });
+    }
+  }
+
+  wavePhase = "boss_intro";
+  bossTimer = 0;
+  showBanner(def.name, BOSS_INTRO_TIME + 0.4, "#ff003c");
+  if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 160]);
+}
+
+function startBossAttack(phase) {
+  const def = boss.def;
+  const list = phase.attacks;
+  let name = list[Math.floor(Math.random() * list.length)];
+  if (list.length > 1 && name === boss.lastAttack) {
+    name = list[(list.indexOf(name) + 1) % list.length];
+  }
+  boss.attackName = name;
+  boss.lastAttack = name;
+  boss.state = "windup";
+  boss.t = 0;
+  boss.data = {};
+  const atk = def.attacks[name];
+  if (atk.onWindup) atk.onWindup(boss, bossApi);
+}
+
+function endBossAttack(phase) {
+  boss.state = "idle";
+  boss.attackName = null;
+  boss.timer = phase.cooldown;
+}
+
+function updateEnemyBullets(dt) {
+  for (const eb of enemyBullets) {
+    eb.x += eb.vx * dt;
+    eb.y += eb.vy * dt;
+    eb.life -= dt;
+    if (
+      arena &&
+      (Math.abs(eb.x - arena.cx) > arena.hw + 40 || Math.abs(eb.y - arena.cy) > arena.hh + 40)
+    ) {
+      eb.life = 0;
+    }
+    if (eb.life > 0 && Math.hypot(eb.x - player.x, eb.y - player.y) < eb.r + PLAYER_HIT_R) {
+      if (bossHurt(eb.dmg)) {
+        eb.life = 0;
+        impact(eb.x, eb.y, eb.c, 8);
+        if (navigator.vibrate) navigator.vibrate(60);
+      }
+    }
+  }
+  enemyBullets = enemyBullets.filter((eb) => eb.life > 0);
+
+  for (const r of bossRings) r.t -= dt;
+  bossRings = bossRings.filter((r) => r.t > 0);
 }
 
 function updateBoss(dt) {
+  runTime += dt;
+  if (freezeTime > 0) freezeTime = Math.max(0, freezeTime - dt);
+  if (bossGrace > 0) bossGrace -= dt;
+  if (bossFlash > 0) bossFlash -= dt;
+
   if (wavePhase === "boss_warning") {
-    waveTime += dt;
-    for (const b of bugs) {
-      b.fleeing = true;
-      b.speed = 400; 
-    }
-    if (waveTime > 3.5) {
-      bugs = []; 
-      initBoss();
+    bossTimer += dt;
+    fleeBugs(dt);
+    if (bossTimer >= BOSS_WARNING_TIME) beginBossIntro();
+    return;
+  }
+
+  if (!boss) return;
+  boss.anim += dt;
+
+  if (wavePhase === "boss_intro") {
+    bossTimer += dt;
+    const k = Math.min(1, bossTimer / BOSS_INTRO_TIME);
+    const e = 1 - Math.pow(1 - k, 3);
+    boss.y = boss.startY + (boss.homeY - boss.startY) * e;
+    if (k >= 1) {
+      wavePhase = "boss_fight";
+      boss.state = "idle";
+      boss.timer = 1.2;
+      statusText.textContent = "BOSS FIGHT";
     }
     return;
   }
 
-  if (wavePhase !== "boss_fight" || !boss) return;
+  const def = boss.def;
 
-  if (boss.hp < boss.maxHp * 0.33) boss.phase = 3;
-  else if (boss.hp < boss.maxHp * 0.66) boss.phase = 2;
-
-  const dx = player.x - boss.x;
-  const dy = player.y - boss.y;
-  const dist = Math.hypot(dx, dy) || 1;
-  const speed = boss.phase === 3 ? 60 : (boss.phase === 2 ? 40 : 25);
-
-  if (boss.state === "idle" || boss.state === "telegraph") {
-    boss.x += (dx / dist) * speed * dt;
-    boss.y += (dy / dist) * speed * dt;
+  // phase from remaining health
+  const frac = boss.hp / boss.maxHp;
+  let idx = 0;
+  for (let i = 0; i < def.phases.length; i++) {
+    if (frac <= def.phases[i].from) idx = i;
   }
+  if (idx !== boss.phaseIdx) {
+    boss.phaseIdx = idx;
+    showBanner("PHASE " + (idx + 1), 1.6, "#ff003c");
+    bossFlash = 0.5;
+    // short breather: cancel the current attack and pause before the next one
+    boss.state = "idle";
+    boss.attackName = null;
+    boss.timer = 1.8;
+    bossApi.ring(boss.x, boss.y, 180, "#ffd23f");
+    if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+  }
+  const phase = def.phases[idx];
 
-  boss.timer -= dt;
-
-  if (boss.state === "idle" && boss.timer <= 0) {
-    boss.state = "telegraph";
-    boss.telegraph = 1.0; 
-    if (boss.phase === 3 && Math.random() < 0.3) {
-      boss.attackType = "ram"; 
-    } else if (boss.phase >= 2 && Math.random() < 0.5) {
-      boss.attackType = "dash";
-    } else {
-      boss.attackType = "shoot";
+  if (boss.state === "idle") {
+    const dx = player.x - boss.x;
+    const dy = player.y - boss.y;
+    const d = Math.hypot(dx, dy) || 1;
+    boss.x += (dx / d) * phase.speed * dt;
+    boss.y += (dy / d) * phase.speed * dt;
+    boss.timer -= dt;
+    if (boss.timer <= 0) startBossAttack(phase);
+  } else if (boss.state === "windup") {
+    const atk = def.attacks[boss.attackName];
+    boss.t += dt;
+    if (boss.t >= atk.windup) {
+      const goesOn = atk.fire ? atk.fire(boss, bossApi) : false;
+      if (goesOn && atk.update) boss.state = "active";
+      else endBossAttack(phase);
     }
-  } else if (boss.state === "telegraph") {
-    boss.telegraph -= dt;
-    if (boss.telegraph <= 0) {
-      if (boss.attackType === "ram") {
-        if (Math.hypot(player.x - boss.x, player.y - boss.y) < 300) {
-           hurt(10);
-           bossFlash = 0.5;
-           if (navigator.vibrate) navigator.vibrate([200, 50, 200]);
-        }
-      } else if (boss.attackType === "dash") {
-        boss.x = player.x;
-        boss.y = player.y;
-        hurt(5);
-        bossFlash = 0.3;
-      } else if (boss.attackType === "shoot") {
-        for (let i = -1; i <= 1; i++) {
-          const a = Math.atan2(dy, dx) + (i * 0.3);
-          bullets.push({
-            x: boss.x, y: boss.y, px: boss.x, py: boss.y,
-            vx: Math.cos(a) * 300, vy: Math.sin(a) * 300,
-            life: 2, dmg: 4, len: 10, w: 4, c: "#ff003c"
-          });
-        }
-      }
-      boss.state = "idle";
-      boss.timer = boss.phase === 3 ? 1.2 : (boss.phase === 2 ? 1.8 : 2.5);
-    }
+  } else if (boss.state === "active") {
+    const atk = def.attacks[boss.attackName];
+    if (atk.update(boss, dt, bossApi)) endBossAttack(phase);
   }
 
-  if (dist < boss.r + PLAYER_HIT_R) {
-    hurt(2);
+  clampToArena(boss, boss.r);
+
+  if (Math.hypot(player.x - boss.x, player.y - boss.y) < boss.r + PLAYER_HIT_R) {
+    bossHurt(def.contactDamage || 5);
   }
 
-  if (bossFlash > 0) bossFlash -= dt;
+  updateEnemyBullets(dt);
 }
 
-function drawBoss() {
+// any boss: pays krept, clears the RAM completely, opens the arena
+function killBoss() {
+  const def = boss.def;
+  const bx = boss.x;
+  const by = boss.y;
+  for (let i = 0; i < 5; i++) {
+    impact(
+      bx + (Math.random() - 0.5) * 90,
+      by + (Math.random() - 0.5) * 90,
+      i % 2 ? "#ffffff" : "#ff003c",
+      14
+    );
+  }
+  burst(bx, by);
+
+  ram = 0;
+  setRam();
+  runKrept += def.reward;
+  floats.push({ x: bx, y: by - 10, text: "+" + def.reward, t: 1.8 });
+  showBanner(def.name + " DEFEATED", 3, "#39ff14");
+  if (navigator.vibrate) navigator.vibrate([80, 40, 80, 40, 300]);
+
+  enemyBullets = [];
+  bossRings = [];
+  boss = null;
+  arena = null;
+  camReturn = 0.8;
+  bossDefeatedWave = wave;
+  wavePhase = "break";
+  breakTime = 0;
+  statusText.textContent = "SURVIVAL ACTIVE";
+  lastSec = -1;
+}
+
+// ---- drawing (world space, inside the camera transform) ----
+function drawBossWorld() {
+  if (arena) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,0,60," + (0.4 + 0.2 * Math.sin(elapsed * 5)) + ")";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(arena.cx - arena.hw + 2, arena.cy - arena.hh + 2, arena.hw * 2 - 4, arena.hh * 2 - 4);
+    ctx.restore();
+  }
+  if (!boss) return;
+
+  if (boss.state === "windup") {
+    const atk = boss.def.attacks[boss.attackName];
+    if (atk && atk.warn) {
+      atk.warn(ctx, boss, bossApi, Math.min(1, boss.t / atk.windup));
+    }
+  }
+
+  for (const r of bossRings) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, r.t / r.max);
+    ctx.strokeStyle = r.c;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.r * (0.7 + 0.3 * (1 - r.t / r.max)), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (const eb of enemyBullets) {
+    ctx.fillStyle = "rgba(255,0,60,0.3)";
+    ctx.fillRect(eb.x - eb.r * 1.8, eb.y - eb.r * 1.8, eb.r * 3.6, eb.r * 3.6);
+    ctx.fillStyle = eb.c;
+    ctx.fillRect(eb.x - eb.r, eb.y - eb.r, eb.r * 2, eb.r * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(eb.x - 1.5, eb.y - 1.5, 3, 3);
+  }
+
+  const sprites = getBossSprites(boss.def);
+  const sp = sprites[Math.min(boss.phaseIdx, sprites.length - 1)];
+  const bob = Math.sin(boss.anim * 3) * 3;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  if (bossFlash > 0) ctx.globalAlpha = 0.55 + 0.45 * Math.abs(Math.sin(elapsed * 40));
+  ctx.drawImage(sp, Math.round(boss.x - sp.width / 2), Math.round(boss.y - sp.height / 2 + bob));
+  ctx.restore();
+}
+
+// ---- drawing (screen space) ----
+function drawBossHud() {
   if (wavePhase === "boss_warning") {
-    if (warningImg.complete) {
-      ctx.globalAlpha = 0.5 + Math.sin(elapsed * 10) * 0.5;
-      ctx.drawImage(warningImg, center.x - 100, center.y - 100, 200, 200);
-      ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(255,0,60," + (0.07 + 0.06 * Math.sin(elapsed * 14)) + ")";
+    ctx.fillRect(0, 0, width, height);
+    if (warningImg.complete && warningImg.naturalWidth) {
+      const w = Math.min(width * 0.8, 330);
+      const h = (w * warningImg.naturalHeight) / warningImg.naturalWidth;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = Math.sin(elapsed * 12) > -0.3 ? 1 : 0.25;
+      ctx.drawImage(warningImg, center.x - w / 2, center.y - h / 2 + 10, w, h);
+      ctx.restore();
     }
     return;
   }
 
-  if (wavePhase !== "boss_fight" || !boss) return;
-
-  if (boss.state === "telegraph") {
-    ctx.fillStyle = "rgba(255, 0, 0, 0.3)";
-    if (boss.attackType === "ram") {
-      ctx.beginPath();
-      ctx.arc(boss.x, boss.y, 300, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (boss.attackType === "dash") {
-      ctx.beginPath();
-      ctx.moveTo(boss.x, boss.y);
-      ctx.lineTo(player.x, player.y);
-      ctx.lineWidth = 20;
-      ctx.strokeStyle = "rgba(255, 0, 0, 0.3)";
-      ctx.stroke();
-    }
-  }
-
-  ctx.save();
-  if (bossFlash > 0) ctx.globalAlpha = 0.5;
-  if (bossImg.complete) {
-    const size = 150;
-    ctx.drawImage(bossImg, boss.x - size/2, boss.y - size/2, size, size);
-  } else {
-    ctx.fillStyle = "#ff003c";
-    ctx.beginPath();
-    ctx.arc(boss.x, boss.y, boss.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-
+  if (!boss) return;
   const hpBarW = width * 0.8;
   const hpBarX = center.x - hpBarW / 2;
-  const hpBarY = 60;
+  const hpBarY = 166;
+  const frac = Math.max(0, boss.hp) / boss.maxHp;
   ctx.fillStyle = "#400000";
-  ctx.fillRect(hpBarX, hpBarY, hpBarW, 15);
+  ctx.fillRect(hpBarX, hpBarY, hpBarW, 12);
   ctx.fillStyle = "#ff003c";
-  ctx.fillRect(hpBarX, hpBarY, hpBarW * (Math.max(0, boss.hp) / boss.maxHp), 15);
-  ctx.strokeStyle = "#fff";
-  ctx.strokeRect(hpBarX, hpBarY, hpBarW, 15);
-  ctx.fillStyle = "#fff";
+  ctx.fillRect(hpBarX, hpBarY, hpBarW * frac, 12);
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(hpBarX, hpBarY, hpBarW, 12);
+  ctx.fillStyle = "#ffffff";
   ctx.font = "bold 12px monospace";
   ctx.textAlign = "center";
-  ctx.fillText("VIRUS-T7 [PHASE " + boss.phase + "]", center.x, hpBarY - 5);
+  ctx.fillText(
+    boss.def.name + "  [PHASE " + (boss.phaseIdx + 1) + "/" + boss.def.phases.length + "]",
+    center.x,
+    hpBarY - 6
+  );
   ctx.textAlign = "start";
 }
 
@@ -1629,8 +1917,8 @@ function drawBackground() {
 
   const spacing = 38;
   const inWorld = mode === "game" || mode === "gameover";
-  const gridX = inWorld ? (((width / 2 - player.x) % spacing) + spacing) % spacing : 0;
-  const gridY = inWorld ? (((height / 2 - player.y) % spacing) + spacing) % spacing : 0;
+  const gridX = inWorld ? (((width / 2 - cam.x) % spacing) + spacing) % spacing : 0;
+  const gridY = inWorld ? (((height / 2 - cam.y) % spacing) + spacing) % spacing : 0;
 
   for (let x = gridX; x < width; x += spacing) {
     ctx.beginPath();
@@ -1911,8 +2199,11 @@ function update(dt) {
       player.angle = (player.angle || 0) + diff * Math.min(1, dt * 14);
     }
 
+    if (arena) clampToArena(player, 14);
+    updateCamera(dt);
+
     updateWaves(dt);
-    if (wavePhase === "boss_warning" || wavePhase === "boss_fight") {
+    if (isBossPhase()) {
       updateBoss(dt);
     } else {
       updateSpecials(dt);
@@ -1939,8 +2230,9 @@ function render() {
 
   if (mode === "game" || mode === "gameover") {
     ctx.save();
-    ctx.translate(Math.round(width / 2 - player.x), Math.round(height / 2 - player.y));
+    ctx.translate(Math.round(width / 2 - cam.x), Math.round(height / 2 - cam.y));
     drawBugs();
+    drawBossWorld();
     drawWeapons();
     drawPlayer();
     drawFloats();
@@ -1955,7 +2247,7 @@ function render() {
 
   if (mode === "game") {
     drawWaveBanner();
-    drawBoss();
+    drawBossHud();
   }
 
   if (mode === "gameover") {
