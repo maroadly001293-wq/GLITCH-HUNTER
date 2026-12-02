@@ -118,15 +118,6 @@ const BUG_SPRITES = BUG_SCALES.map((scale) =>
 );
 
 const ramEl = document.getElementById("ramValue");
-const cpuEl = document.getElementById("cpuValue");
-const gpuEl = document.getElementById("gpuValue");
-
-// CPU and GPU readouts come from the installed hardware
-function refreshHardwareHud() {
-  cpuEl.textContent = Hardware.cpu().label;
-  gpuEl.textContent = Hardware.gpu().label;
-}
-refreshHardwareHud();
 const hintEl = document.querySelector(".hud-hint");
 
 let bugs = [];
@@ -189,7 +180,6 @@ function startRun() {
   player.y = center.y;
   cam.x = player.x;
   cam.y = player.y;
-  refreshHardwareHud();
   mode = "game";
   statusText.textContent = "SURVIVAL ACTIVE";
 }
@@ -936,7 +926,7 @@ function fireBullet(angle, weapon) {
     vy: Math.sin(angle) * weapon.speed,
     angle: angle,
     life: weapon.life,
-    dmg: weapon.damage * Hardware.damageMult(),
+    dmg: weapon.damage,
     len: weapon.length,
     w: weapon.width,
     c: weapon.color
@@ -955,10 +945,10 @@ function updateWeapons(dt) {
 
     if (target) {
       fireBullet(Math.atan2(target.y - player.y, target.x - player.x), weapon);
-      fireTimer = weapon.cooldown / Hardware.fireRateMult();
+      fireTimer = weapon.cooldown;
     } else if (ship.aim === "forward") {
       fireBullet((player.angle || 0) - Math.PI / 2, weapon);
-      fireTimer = weapon.cooldown / Hardware.fireRateMult();
+      fireTimer = weapon.cooldown;
     } else {
       fireTimer = 0;
     }
@@ -1145,14 +1135,9 @@ function updateWaves(dt) {
   if (wavePhase === "fight") {
     waveTime += dt;
     if (waveTime >= WAVE_DURATION) {
-      if (BossRegistry.isBossWave(wave) && bossDefeatedWave !== wave) {
-        // boss wave: no need to kill anyone, everything flees and the boss enters
-        startBossCinematic();
-      } else {
-        wavePhase = "clear";
-        waveSpawning = false;
-        showBanner("KILL THEM ALL", 2.5);
-      }
+      wavePhase = "clear";
+      waveSpawning = false;
+      showBanner("KILL THEM ALL", 2.5);
       lastSec = -1;
     }
   } else if (wavePhase === "clear") {
