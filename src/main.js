@@ -50,6 +50,7 @@ let enemyBullets = [];
 let bossRings = [];
 let arena = null;
 let camReturn = 0;
+let ending = null;
 const cam = { x: 0, y: 0 };
 
 const threats = Array.from({ length: 18 }, (_, i) => ({
@@ -118,6 +119,15 @@ const BUG_SPRITES = BUG_SCALES.map((scale) =>
 );
 
 const ramEl = document.getElementById("ramValue");
+const cpuEl = document.getElementById("cpuValue");
+const gpuEl = document.getElementById("gpuValue");
+
+// CPU and GPU readouts come from the installed hardware
+function refreshHardwareHud() {
+  cpuEl.textContent = Hardware.cpu().label;
+  gpuEl.textContent = Hardware.gpu().label;
+}
+refreshHardwareHud();
 const hintEl = document.querySelector(".hud-hint");
 
 let bugs = [];
@@ -162,6 +172,7 @@ function resetRun() {
   bossRings = [];
   arena = null;
   camReturn = 0;
+  ending = null;
   cam.x = player.x;
   cam.y = player.y;
   startWave(START_WAVE);
@@ -180,6 +191,7 @@ function startRun() {
   player.y = center.y;
   cam.x = player.x;
   cam.y = player.y;
+  refreshHardwareHud();
   mode = "game";
   statusText.textContent = "SURVIVAL ACTIVE";
 }
@@ -926,7 +938,7 @@ function fireBullet(angle, weapon) {
     vy: Math.sin(angle) * weapon.speed,
     angle: angle,
     life: weapon.life,
-    dmg: weapon.damage,
+    dmg: weapon.damage * Hardware.damageMult(),
     len: weapon.length,
     w: weapon.width,
     c: weapon.color
@@ -945,10 +957,10 @@ function updateWeapons(dt) {
 
     if (target) {
       fireBullet(Math.atan2(target.y - player.y, target.x - player.x), weapon);
-      fireTimer = weapon.cooldown;
+      fireTimer = weapon.cooldown / Hardware.fireRateMult();
     } else if (ship.aim === "forward") {
       fireBullet((player.angle || 0) - Math.PI / 2, weapon);
-      fireTimer = weapon.cooldown;
+      fireTimer = weapon.cooldown / Hardware.fireRateMult();
     } else {
       fireTimer = 0;
     }
@@ -1135,9 +1147,14 @@ function updateWaves(dt) {
   if (wavePhase === "fight") {
     waveTime += dt;
     if (waveTime >= WAVE_DURATION) {
-      wavePhase = "clear";
-      waveSpawning = false;
-      showBanner("KILL THEM ALL", 2.5);
+      if (BossRegistry.isBossWave(wave) && bossDefeatedWave !== wave) {
+        // boss wave: no need to kill anyone, everything flees and the boss enters
+        startBossCinematic();
+      } else {
+        wavePhase = "clear";
+        waveSpawning = false;
+        showBanner("KILL THEM ALL", 2.5);
+      }
       lastSec = -1;
     }
   } else if (wavePhase === "clear") {
@@ -1780,6 +1797,10 @@ function killBoss() {
   ram = 0;
   setRam();
   runKrept += def.reward;
+  if (def.endsTutorial) {
+    beginTutorialEnding(boss);
+    return;
+  }
   floats.push({ x: bx, y: by - 10, text: "+" + def.reward, t: 1.8 });
   showBanner(def.name + " DEFEATED", 3, "#39ff14");
   if (navigator.vibrate) navigator.vibrate([80, 40, 80, 40, 300]);
@@ -1794,6 +1815,28 @@ function killBoss() {
   breakTime = 0;
   statusText.textContent = "SURVIVAL ACTIVE";
   lastSec = -1;
+}
+
+// the boss that ends the tutorial: save the coins first, then play the cutscene
+function beginTutorialEnding(b) {
+  enemyBullets = [];
+  bossRings = [];
+  bullets = [];
+  bugs = [];
+
+  // coins are banked at the START of the cutscene so nothing is lost if the app closes
+  bankRun();
+  updateMenuKrept();
+  try {
+    localStorage.setItem("glitchHunterTutorialComplete", "1");
+  } catch (e) {}
+
+  ending = TutorialEnd.create({ x: b.x, y: b.y, def: b.def });
+  boss = null;
+  resetJoystick();
+  hud.classList.add("hidden");
+  statusText.textContent = "SYSTEM RESTORED";
+  mode = "ending";
 }
 
 // ---- drawing (world space, inside the camera transform) ----
@@ -2186,6 +2229,11 @@ function update(dt) {
     updateCinematicScene(dt);
   }
 
+  if (mode === "ending" && ending) {
+    const done = TutorialEnd.update(ending, dt, bossApi);
+    if (done) returnToMenu();
+  }
+
   if (mode === "game") {
     const shipSpeed = freezeTime > 0 ? 0 : Loadout.ship().speed;
     player.x += joystickInput.x * shipSpeed * dt;
@@ -2243,6 +2291,15 @@ function render() {
       ctx.fillStyle = `rgba(57,255,20,${hitFlash * 0.5})`;
       ctx.fillRect(0, 0, width, height);
     }
+  }
+
+  if (mode === "ending" && ending) {
+    ctx.save();
+    ctx.translate(Math.round(width / 2 - cam.x), Math.round(height / 2 - cam.y));
+    drawPlayer();
+    TutorialEnd.drawWorld(ending, ctx);
+    ctx.restore();
+    TutorialEnd.drawScreen(ending, ctx, width, height);
   }
 
   if (mode === "game") {

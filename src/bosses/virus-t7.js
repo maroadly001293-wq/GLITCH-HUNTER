@@ -56,6 +56,7 @@
     reward: 200, // krept on death
     entryRamRelief: 0.5, // entering the fight removes 50% of the current RAM
     contactDamage: 5, // touching the body (has grace time between hits)
+    endsTutorial: true, // killing it plays the tutorial-end cutscene (src/cutscenes/tutorial-end.js)
 
     // look: black body, white eyes, outline color changes per phase
     sprite: {
