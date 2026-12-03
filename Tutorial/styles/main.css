@@ -236,7 +236,7 @@ h1 span {
   letter-spacing: 2px;
 }
 
-.hud #backButton {
+.hud #pauseButton {
   position: absolute;
   bottom: 20px;
   left: 20px;
@@ -343,4 +343,14 @@ h1 span {
     width: 42px;
     height: 42px;
   }
+}
+
+/* pause screen: above the joystick so touches can not reach the game */
+.pause-screen {
+  z-index: 12;
+  background: rgba(0, 0, 0, 0.84);
+}
+
+.pause-screen .primary-button {
+  margin: 36px auto 18px;
 }

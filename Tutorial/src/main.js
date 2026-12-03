@@ -8,7 +8,10 @@ const hud = document.getElementById("gameHUD");
 const statusText = document.getElementById("systemStatus");
 
 const moveButton = document.getElementById("moveButton");
-const backButton = document.getElementById("backButton");
+const pauseButton = document.getElementById("pauseButton");
+const pauseScreen = document.getElementById("pauseScreen");
+const resumeButton = document.getElementById("resumeButton");
+const quitButton = document.getElementById("quitButton");
 const joystick = document.getElementById("joystick");
 const joystickKnob = document.getElementById("joystickKnob");
 
@@ -51,6 +54,7 @@ let bossRings = [];
 let arena = null;
 let camReturn = 0;
 let ending = null;
+let paused = false;
 const cam = { x: 0, y: 0 };
 
 const threats = Array.from({ length: 18 }, (_, i) => ({
@@ -1929,6 +1933,9 @@ function drawBossHud() {
 }
 
 function resize() {
+  // a locked or hidden page can report a 0x0 window: keep the last good size
+  if (!window.innerWidth || !window.innerHeight) return;
+
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   width = window.innerWidth;
   height = window.innerHeight;
@@ -2150,6 +2157,8 @@ function updateCinematic(dt) {
 
 function returnToMenu() {
   mode = "menu";
+  paused = false;
+  pauseScreen.classList.add("hidden");
   resetJoystick();
   bankRun();
   resetRun();
@@ -2167,7 +2176,44 @@ function returnToMenu() {
 }
 
 moveButton.addEventListener("click", startGame);
-backButton.addEventListener("click", returnToMenu);
+// ===== PAUSE =====
+// Manual: the PAUSE button. Automatic: the phone locks, the app goes to the background
+// or the page loses focus. The game never resumes by itself: the player taps RESUME.
+function pauseGame() {
+  if (paused || (mode !== "game" && mode !== "ending")) return;
+  paused = true;
+  resetJoystick();
+  // the ending cutscene can be paused but not skipped
+  if (mode === "ending") quitButton.classList.add("hidden");
+  else quitButton.classList.remove("hidden");
+  pauseScreen.classList.remove("hidden");
+}
+
+function resumeGame() {
+  if (!paused) return;
+  paused = false;
+  pauseScreen.classList.add("hidden");
+}
+
+pauseButton.addEventListener("click", pauseGame);
+resumeButton.addEventListener("click", resumeGame);
+quitButton.addEventListener("click", returnToMenu);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    pauseGame();
+  } else {
+    // the screen size can be wrong after the phone was locked: measure again
+    resize();
+    setTimeout(resize, 250);
+  }
+});
+window.addEventListener("pagehide", pauseGame);
+window.addEventListener("blur", pauseGame);
+window.addEventListener("pageshow", () => {
+  resize();
+  setTimeout(resize, 250);
+});
 
 function updateJoystick(event) {
   const rect = joystick.getBoundingClientRect();
@@ -2200,7 +2246,7 @@ function resetJoystick() {
 }
 
 joystick.addEventListener("pointerdown", (event) => {
-  if (mode !== "game") return;
+  if (mode !== "game" || paused) return;
 
   event.preventDefault();
   joystickInput.active = true;
@@ -2209,7 +2255,7 @@ joystick.addEventListener("pointerdown", (event) => {
 });
 
 joystick.addEventListener("pointermove", (event) => {
-  if (!joystickInput.active || mode !== "game") return;
+  if (!joystickInput.active || mode !== "game" || paused) return;
   event.preventDefault();
   updateJoystick(event);
 });
@@ -2317,8 +2363,10 @@ function loop(timestamp) {
   const dt = Math.min((timestamp - lastTime) / 1000 || 0, 0.05);
   lastTime = timestamp;
 
-  update(dt);
-  render();
+  if (width > 0 && height > 0) {
+    if (!paused) update(dt);
+    render();
+  }
 
   requestAnimationFrame(loop);
 }
