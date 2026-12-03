@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#000000">
   <title>GLITCH HUNTER</title>
   <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/os.css">
   <script src="src/player/ships.js" defer></script>
   <script src="src/player/weapons.js" defer></script>
   <script src="src/player/abilities.js" defer></script>
@@ -16,6 +17,9 @@
   <script src="src/cutscenes/tutorial-end.js" defer></script>
   <script src="src/hardware.js" defer></script>
   <script src="src/main.js" defer></script>
+  <script src="src/os/theme.js" defer></script>
+  <script src="src/os/scores.js" defer></script>
+  <script src="src/os/desktop.js" defer></script>
 </head>
 <body>
   <main id="game">
@@ -83,6 +87,32 @@
       </div>
 
       <button id="pauseButton" class="back-button">II PAUSE</button>
+    </section>
+
+        <!-- glitch.OS: boot terminal + desktop (src/os/desktop.js) -->
+    <section id="osBoot" class="os-boot hidden">
+      <pre id="osBootText"></pre>
+      <button id="osEnterBtn" class="os-enter" type="button">ENTER</button>
+    </section>
+
+    <section id="osDesktop" class="os-desktop hidden">
+      <div id="osWallpaper" class="os-wallpaper"><i class="os-glitch"></i></div>
+      <div id="osIcons" class="os-icons"></div>
+      <div id="osWindow" class="os-window hidden">
+        <div class="os-titlebar"><span id="osWinTitle"></span><span id="osWinClose" class="os-win-x">X</span></div>
+        <div id="osWinBody" class="os-win-body"></div>
+      </div>
+      <div class="os-taskbar">
+        <div id="osStart" class="os-start"></div>
+        <div id="osTasks" class="os-tasks"></div>
+        <div id="osClock" class="os-clock"></div>
+      </div>
+      <div id="osTip" class="os-tip hidden">MOVE THE SHIP WITH THE JOYSTICK. STOP ON AN ICON AND DOUBLE-TAP THE JOYSTICK TO OPEN IT.</div>
+      <div id="osJoy" class="joystick os-joy">
+        <div class="joystick-ring"></div>
+        <div id="osKnob" class="joystick-knob"></div>
+      </div>
+      <div id="osCursor" class="os-cursor"><canvas width="36" height="36"></canvas></div>
     </section>
 
     <section id="pauseScreen" class="screen pause-screen hidden">

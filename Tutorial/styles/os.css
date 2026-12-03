@@ -1,0 +1,82 @@
+/* ===== glitch.OS: boot terminal + desktop ===== */
+#game.os-active .topbar,
+#game.os-active .footer { display: none; }
+
+/* ---- boot terminal ---- */
+.os-boot {
+  position: absolute; inset: 0; z-index: 7; background: #000; color: #39ff14;
+  font-family: monospace; padding: 28px 22px; overflow: hidden;
+}
+.os-boot pre { margin: 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.os-boot pre.os-blink::after { content: "_"; animation: os-blink 1s steps(1) infinite; }
+.os-enter {
+  position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%);
+  background: transparent; color: #39ff14; border: 2px solid #39ff14; border-radius: 6px;
+  font: bold 18px monospace; letter-spacing: 3px; padding: 14px 34px;
+  box-shadow: 0 0 14px #39ff1450;
+}
+@keyframes os-blink { 50% { opacity: 0; } }
+
+/* ---- desktop ---- */
+.os-desktop { position: absolute; inset: 0; z-index: 7; overflow: hidden; font-family: Tahoma, Verdana, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+.os-wallpaper { position: absolute; inset: 0; }
+
+/* theme wallpaper: sky, clouds and hills drawn with css only */
+.wp-meadow {
+  background:
+    radial-gradient(ellipse 120px 34px at 22% 20%, #fff 0, rgba(255,255,255,0) 70%),
+    radial-gradient(ellipse 160px 40px at 70% 14%, #fff 0, rgba(255,255,255,0) 70%),
+    radial-gradient(ellipse 110px 28px at 48% 34%, rgba(255,255,255,.85) 0, rgba(255,255,255,0) 70%),
+    linear-gradient(#2b6fdc 0%, #5aa5f0 45%, #bfe0fa 70%, #d8efff 100%);
+}
+.wp-meadow::before, .wp-meadow::after { content: ""; position: absolute; border-radius: 50%; }
+.wp-meadow::before { left: -30%; right: -10%; bottom: -26%; height: 56%; background: linear-gradient(#6fcf3f, #3f9a26); }
+.wp-meadow::after { left: 25%; right: -45%; bottom: -34%; height: 52%; background: linear-gradient(#58bd33, #2f8a1f); }
+.os-glitch { position: absolute; left: 0; right: 0; height: 2px; top: 60%; background: rgba(57,255,20,.35); box-shadow: 0 0 8px rgba(57,255,20,.6); animation: os-scan 7s linear infinite; pointer-events: none; }
+@keyframes os-scan { 0% { top: 0; opacity: 0; } 8% { opacity: .5; } 50% { opacity: .15; } 100% { top: 100%; opacity: 0; } }
+
+.os-icons { position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.os-icon { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; border: 1px solid transparent; border-radius: 6px; }
+.os-icon img { width: 64px; height: 64px; object-fit: contain; pointer-events: none; }
+.os-icon span { color: #fff; font-size: 12px; text-align: center; text-shadow: 1px 1px 2px #000, 0 0 4px #000; }
+.os-hover { background: rgba(255,255,255,.22); border-color: var(--os-accent, #39ff14); box-shadow: 0 0 12px var(--os-accent, #39ff14); }
+
+.os-window { position: absolute; left: 10px; right: 10px; top: 150px; max-height: calc(100% - 360px); display: flex; flex-direction: column; background: #f1f3f8; border: 2px solid var(--os-title-bottom, #1a49b5); border-radius: 8px 8px 4px 4px; box-shadow: 0 8px 24px rgba(0,0,0,.45); overflow: hidden; }
+.os-titlebar { display: flex; align-items: center; justify-content: space-between; padding: 5px 6px 5px 10px; color: #fff; font-weight: bold; font-size: 13px; background: linear-gradient(var(--os-title-top, #2f6fe0), var(--os-title-bottom, #1a49b5)); }
+.os-win-x { width: 26px; height: 22px; line-height: 20px; text-align: center; background: #d9482b; border: 1px solid #fff; border-radius: 4px; font-size: 13px; }
+.os-win-body { padding: 10px; overflow-y: auto; color: #1b2433; font-size: 13px; }
+.os-locked { text-align: center; padding: 18px 6px; }
+.os-lock { font-weight: bold; color: #b3261e; letter-spacing: 2px; margin-bottom: 6px; }
+.os-result { background: #0b1a0b; color: #39ff14; border-radius: 6px; padding: 10px; margin-bottom: 10px; font-family: monospace; line-height: 1.5; }
+.os-result em { color: #ffd23f; font-style: normal; }
+.os-photo { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid #b9c3d6; border-radius: 6px; padding: 10px; }
+.os-photo-img { background: #0a0a12; border-radius: 4px; padding: 6px; flex: none; }
+.os-photo-info { font-size: 12px; line-height: 1.5; }
+.os-photo-info b { font-size: 14px; color: #b3261e; }
+.os-photo-info small { color: #5a6a86; }
+
+.os-taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(44px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); display: flex; align-items: center; gap: 8px; background: linear-gradient(var(--os-task-top, #3f7be0), var(--os-task-bottom, #1c4fb8)); border-top: 2px solid #6f9cf0; }
+.os-start { height: 100%; padding: 0 22px 0 14px; display: flex; align-items: center; color: #fff; font: italic bold 20px Tahoma, sans-serif; text-shadow: 1px 1px 2px #000; background: linear-gradient(var(--os-start-top, #52b648), var(--os-start-bottom, #2f8a2a)); border-radius: 0 16px 16px 0; }
+.os-tasks { flex: 1; display: flex; }
+.os-task { padding: 5px 12px; background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.5); border-radius: 4px; color: #fff; font-size: 12px; }
+.os-clock { padding: 0 12px; height: 100%; display: flex; align-items: center; color: #fff; font-size: 13px; background: rgba(0,0,0,.18); }
+
+.os-joy { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); z-index: 9; }
+.os-tip { position: absolute; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); width: 40%; color: #fff; font-size: 11px; text-align: right; text-shadow: 1px 1px 2px #000; }
+.os-cursor { position: absolute; left: 0; top: 0; width: 36px; height: 36px; z-index: 20; pointer-events: none; will-change: transform; }
+.os-cursor canvas { display: block; }
+.os-cursor.os-click canvas { animation: os-pulse .25s ease-out; }
+@keyframes os-pulse { 50% { transform: scale(1.5); filter: brightness(2); } }
+
+/* reveal after the startup sound */
+.os-reveal .os-wallpaper { animation: os-fade 1s ease-out both; }
+.os-reveal .os-icon { animation: os-fade .6s ease-out both; }
+.os-reveal .os-icon:nth-child(1) { animation-delay: .5s; }
+.os-reveal .os-icon:nth-child(2) { animation-delay: .75s; }
+.os-reveal .os-icon:nth-child(3) { animation-delay: 1s; }
+.os-reveal .os-taskbar { animation: os-up .6s ease-out 1.1s both; }
+.os-reveal .os-joy { animation: os-fade .6s ease-out 1.3s both; }
+@keyframes os-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes os-up { from { transform: translateY(100%); } to { transform: none; } }
+.os-fromwhite::after { content: ""; position: absolute; inset: 0; background: #fff; z-index: 30; pointer-events: none; animation: os-fadeout 1.2s ease-out both; }
+@keyframes os-fadeout { to { opacity: 0; } }

@@ -152,6 +152,9 @@ const TutorialEnd = (function () {
     ctx.restore();
   }
 
+  // short version for gallery fights: only the crumble and a white fade, no texts
+  const SHORT = { crumble: T.crumble, whiteFrom: 0.9, whiteTo: 2.4, blackFrom: 99, blackTo: 100, end: 2.7 };
+
   return {
     duration: T.end,
     texts: TEXTS,
@@ -162,6 +165,7 @@ const TutorialEnd = (function () {
         x: info.x,
         y: info.y,
         pieces: buildPieces(info),
+        short: !!info.short,
         firedPulse: [],
         firedText: []
       };
@@ -176,7 +180,7 @@ const TutorialEnd = (function () {
           if (hooks && hooks.vibrate) hooks.vibrate(PULSES[i].v);
         }
       }
-      for (let i = 0; i < TEXTS.length; i++) {
+      for (let i = 0; !s.short && i < TEXTS.length; i++) {
         if (!s.firedText[i] && s.t >= TEXTS[i].t0) {
           s.firedText[i] = true;
           if (TEXTS[i].vibrate && hooks && hooks.vibrate) hooks.vibrate(TEXTS[i].vibrate);
@@ -191,7 +195,7 @@ const TutorialEnd = (function () {
         p.y += p.vy * dt;
       }
 
-      return s.t >= T.end;
+      return s.t >= (s.short ? SHORT : T).end;
     },
 
     drawWorld(s, ctx) {
@@ -217,16 +221,17 @@ const TutorialEnd = (function () {
     },
 
     drawScreen(s, ctx, w, h) {
-      const k = clamp01((s.t - T.whiteFrom) / (T.whiteTo - T.whiteFrom));
+      const TM = s.short ? SHORT : T;
+      const k = clamp01((s.t - TM.whiteFrom) / (TM.whiteTo - TM.whiteFrom));
       const white = k * k * (3 - 2 * k);
       if (white > 0) {
         ctx.fillStyle = "rgba(255,255,255," + white + ")";
         ctx.fillRect(0, 0, w, h);
       }
 
-      for (const item of TEXTS) drawText(ctx, item, s.t, w, h);
+      if (!s.short) for (const item of TEXTS) drawText(ctx, item, s.t, w, h);
 
-      const b = clamp01((s.t - T.blackFrom) / (T.blackTo - T.blackFrom));
+      const b = clamp01((s.t - TM.blackFrom) / (TM.blackTo - TM.blackFrom));
       if (b > 0) {
         ctx.fillStyle = "rgba(0,0,0," + b + ")";
         ctx.fillRect(0, 0, w, h);

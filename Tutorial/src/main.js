@@ -55,6 +55,9 @@ let arena = null;
 let camReturn = 0;
 let ending = null;
 let paused = false;
+// gallery boss fight (glitch.OS): { bossId, def, time, damage, result } or null
+let fight = null;
+const QUIT_LABEL_MENU = quitButton.textContent;
 const cam = { x: 0, y: 0 };
 
 const threats = Array.from({ length: 18 }, (_, i) => ({
@@ -150,8 +153,9 @@ function tickHint() {
   const sec = Math.floor(runTime);
   if (sec !== lastSec && hintEl) {
     lastSec = sec;
-    hintEl.textContent =
-      waveLabel() + "  |  KREPT " + runKrept + "  |  KILLS " + kills;
+    hintEl.textContent = fight
+      ? "BOSS FIGHT  |  TIME " + GalleryScores.fmtTime(fight.time) + "  |  DAMAGE " + Math.round(fight.damage) + "%"
+      : waveLabel() + "  |  KREPT " + runKrept + "  |  KILLS " + kills;
   }
 }
 
@@ -221,7 +225,9 @@ function gameOver() {
 
 function hurt(amount) {
   if (mode !== "game") return;
+  const ramBefore = ram;
   ram = Math.min(100, ram + amount);
+  if (fight) fight.damage += ram - ramBefore;
   hitFlash = 0.15;
   setRam();
   if (navigator.vibrate) navigator.vibrate(40);
@@ -414,10 +420,16 @@ function drawGameOver() {
 
   ctx.fillStyle = "#39ff14";
   ctx.font = "18px monospace";
-  ctx.fillText("WAVE " + wave + "  |  KILLS " + kills, center.x, center.y + 60);
+  if (fight) {
+    ctx.fillText(fight.def.name + "  |  TIME " + GalleryScores.fmtTime(fight.time), center.x, center.y + 60);
+    ctx.fillStyle = "#ffd23f";
+    ctx.fillText("DAMAGE " + Math.round(fight.damage) + "%", center.x, center.y + 90);
+  } else {
+    ctx.fillText("WAVE " + wave + "  |  KILLS " + kills, center.x, center.y + 60);
 
-  ctx.fillStyle = "#ffd23f";
-  ctx.fillText("KREPT +" + runKrept + "  (TOTAL " + Wallet.get() + ")", center.x, center.y + 90);
+    ctx.fillStyle = "#ffd23f";
+    ctx.fillText("KREPT +" + runKrept + "  (TOTAL " + Wallet.get() + ")", center.x, center.y + 90);
+  }
 
   ctx.fillStyle = "#159b08";
   ctx.font = "bold 16px monospace";
@@ -430,7 +442,8 @@ window.addEventListener("pointerdown", (event) => {
   if (mode !== "gameover") return;
   if (elapsed - overAt < 0.8) return;
   if (event.target && event.target.closest && event.target.closest("button, a")) return;
-  startRun();
+  if (fight) startGalleryFight(fight.bossId);
+  else startRun();
 });
 
 // ===== CINEMATIC (v0.5): chip + metal core, bug swarm, cracks, breach =====
@@ -1705,6 +1718,7 @@ function updateEnemyBullets(dt) {
 
 function updateBoss(dt) {
   runTime += dt;
+  if (fight && wavePhase === "boss_fight") fight.time += dt;
   if (freezeTime > 0) freezeTime = Math.max(0, freezeTime - dt);
   if (bossGrace > 0) bossGrace -= dt;
   if (bossFlash > 0) bossFlash -= dt;
@@ -1801,6 +1815,10 @@ function killBoss() {
 
   ram = 0;
   setRam();
+  if (fight) {
+    beginGalleryCrumble(boss);
+    return;
+  }
   runKrept += def.reward;
   if (def.endsTutorial) {
     beginTutorialEnding(boss);
@@ -1820,6 +1838,78 @@ function killBoss() {
   breakTime = 0;
   statusText.textContent = "SURVIVAL ACTIVE";
   lastSec = -1;
+}
+
+// ===== GALLERY FIGHT (glitch.OS) =====
+// Photo Gallery -> boss fight starting at the warning screen, with the gear installed now.
+// Killing the boss saves the score, crumbles it, and returns to the gallery.
+function startGalleryFight(bossId) {
+  const def = BossRegistry.get(bossId);
+  if (!def) return;
+  document.getElementById("game").classList.remove("os-active");
+  fight = { bossId: bossId, def: def, time: 0, damage: 0, result: null };
+  paused = false;
+  pauseScreen.classList.add("hidden");
+  quitButton.textContent = "QUIT TO DESKTOP";
+  menu.classList.add("hidden");
+  cinematic.classList.add("hidden");
+  hud.classList.remove("hidden");
+  player.visible = true;
+  player.x = center.x;
+  player.y = center.y;
+  hitFlash = 0;
+  shockwave = 0;
+  resetRun();
+  refreshHardwareHud();
+  pendingBossDef = def;
+  wavePhase = "boss_warning";
+  waveSpawning = false;
+  bossTimer = 0;
+  showBanner("BOSS IS COMING!!!", BOSS_WARNING_TIME, "#ff003c");
+  statusText.textContent = "DANGER DETECTED";
+  mode = "game";
+  if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+}
+
+function beginGalleryCrumble(b) {
+  fight.result = GalleryScores.record(fight.bossId, { time: fight.time, damage: fight.damage });
+  enemyBullets = [];
+  bossRings = [];
+  bullets = [];
+  bugs = [];
+  ending = TutorialEnd.create({ x: b.x, y: b.y, def: b.def, short: true });
+  boss = null;
+  resetJoystick();
+  hud.classList.add("hidden");
+  statusText.textContent = "TARGET ELIMINATED";
+  mode = "ending";
+}
+
+function leaveFight() {
+  fight = null;
+  paused = false;
+  pauseScreen.classList.add("hidden");
+  quitButton.textContent = QUIT_LABEL_MENU;
+  resetJoystick();
+  bankRun();
+  resetRun();
+  shockwave = 0;
+  hitFlash = 0;
+  player.visible = false;
+  hud.classList.add("hidden");
+  statusText.textContent = "SYSTEM ONLINE";
+}
+
+function finishGalleryFight() {
+  const result = fight.result;
+  leaveFight();
+  OS.showDesktop({ openApp: "gallery", result: result, fromWhite: true });
+}
+
+// the tutorial is over for good: from now on every launch starts at the terminal
+function endTutorialToOS() {
+  returnToMenu();
+  OS.boot();
 }
 
 // the boss that ends the tutorial: save the coins first, then play the cutscene
@@ -2156,6 +2246,11 @@ function updateCinematic(dt) {
 }
 
 function returnToMenu() {
+  if (fight) {
+    leaveFight();
+    OS.showDesktop({ openApp: "gallery" });
+    return;
+  }
   mode = "menu";
   paused = false;
   pauseScreen.classList.add("hidden");
@@ -2278,7 +2373,10 @@ function update(dt) {
 
   if (mode === "ending" && ending) {
     const done = TutorialEnd.update(ending, dt, bossApi);
-    if (done) returnToMenu();
+    if (done) {
+      if (fight) finishGalleryFight();
+      else endTutorialToOS();
+    }
   }
 
   if (mode === "game") {
