@@ -176,6 +176,7 @@ function resetRun() {
   cam.x = player.x;
   cam.y = player.y;
   startWave(START_WAVE);
+
   player.angle = 0;
   ram = 0;
   runTime = 0;
