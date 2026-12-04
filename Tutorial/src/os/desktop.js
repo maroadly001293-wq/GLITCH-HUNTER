@@ -2,6 +2,8 @@
 // Flow: terminal asks for ENTER -> fake loading (theme.bootSeconds) -> startup sound -> desktop.
 // The player's ship is the mouse cursor. Move it with the joystick; to click, stop on
 // something and double-tap the joystick. Look and sound come from theme.js.
+// This file is the window manager + Start menu + power (shut down / restart).
+// The programs themselves live in src/os/apps/ and register in apps.js.
 // Needs these globals from main.js: mode, menu, hud, cinematic, pauseScreen,
 // startGalleryFight(), getBossSprites().
 const OS = (function () {
@@ -21,15 +23,20 @@ const OS = (function () {
   const desk = $("osDesktop");
   const wall = $("osWallpaper");
   const iconsEl = $("osIcons");
-  const win = $("osWindow");
-  const winTitle = $("osWinTitle");
-  const winBody = $("osWinBody");
+  const winsEl = $("osWindows");
+  const menuEl = $("osStartMenu");
+  const confirmEl = $("osConfirm");
+  const offEl = $("osOff");
+  const offText = $("osOffText");
+  const powerBtn = $("osPowerBtn");
   const tasksEl = $("osTasks");
   const clockEl = $("osClock");
   const startEl = $("osStart");
   const joy = $("osJoy");
   const knob = $("osKnob");
   const cursorEl = $("osCursor");
+  const bubbleEl = $("osBubble");
+  let bubbleTimer = null;
   const tipEl = $("osTip");
 
   let audioCtx = null;
@@ -44,6 +51,9 @@ const OS = (function () {
   let jp = null;
   let lastTap = 0;
   let hot = null;
+  let menuOpen = false;
+  let confirmKind = null; // "shutdown" | "restart" while the confirmation is open
+  const wins = []; // open windows, back to front
 
   function completed() {
     try {
@@ -143,6 +153,13 @@ const OS = (function () {
   });
 
   // ---------- desktop ----------
+  // marks an element as a target for the ship: stop on it and double-tap to run fn
+  function mark(el, fn) {
+    el.classList.add("os-hot");
+    el.osClick = fn;
+    return el;
+  }
+
   function buildDesktop() {
     const th = OSTheme.get();
     Object.keys(th.colors).forEach((k) => desk.style.setProperty(k, th.colors[k]));
@@ -150,9 +167,7 @@ const OS = (function () {
     iconsEl.innerHTML = "";
     th.icons.forEach((ic) => {
       const el = document.createElement("div");
-      el.className = "os-icon os-hot";
-      el.dataset.app = ic.app;
-      el.dataset.title = ic.label;
+      el.className = "os-icon";
       const img = document.createElement("img");
       img.src = ic.img;
       img.alt = "";
@@ -161,9 +176,12 @@ const OS = (function () {
       label.textContent = ic.label;
       el.appendChild(img);
       el.appendChild(label);
+      mark(el, () => openApp(ic.app));
       iconsEl.appendChild(el);
     });
     startEl.textContent = th.systemName.split(".")[0];
+    mark(startEl, toggleMenu);
+    buildMenu();
     updateClock();
   }
 
@@ -193,9 +211,13 @@ const OS = (function () {
     opts = opts || {};
     hideGameLayers();
     boot.classList.add("hidden");
+    offEl.classList.add("hidden");
     buildDesktop();
     drawCursor();
-    closeWin();
+    closeAllWindows();
+    closeMenu();
+    closeConfirm();
+    hideBubble();
     desk.classList.remove("hidden", "os-reveal", "os-fromwhite");
     void desk.offsetWidth; // restart css animations
     if (opts.animate) desk.classList.add("os-reveal");
@@ -228,93 +250,296 @@ const OS = (function () {
     }
   }
 
-  // ---------- windows / apps ----------
-  function openApp(app, result) {
-    winBody.innerHTML = "";
-    if (app === "gallery") {
-      winTitle.textContent = "Photo Gallery";
-      buildGallery(result);
-    } else {
-      winTitle.textContent = "Locked";
-      winBody.innerHTML =
-        '<div class="os-locked"><div class="os-lock">ACCESS LOCKED</div><div>This app is not available yet.</div></div>';
+  // ---------- speech bubble above the ship (apps call win.say) ----------
+  function say(text, ms) {
+    bubbleEl.textContent = text;
+    bubbleEl.classList.remove("hidden", "os-bubble-pop");
+    void bubbleEl.offsetWidth;
+    bubbleEl.classList.add("os-bubble-pop");
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(hideBubble, ms || 3000);
+    placeBubble();
+  }
+
+  function hideBubble() {
+    clearTimeout(bubbleTimer);
+    bubbleEl.classList.add("hidden");
+  }
+
+  function placeBubble() {
+    if (bubbleEl.classList.contains("hidden")) return;
+    const bw = bubbleEl.offsetWidth;
+    const bh = bubbleEl.offsetHeight;
+    const x = Math.min(Math.max(cur.x - bw / 2, 6), window.innerWidth - bw - 6);
+    const y = Math.max(cur.y - bh - 18, 6);
+    bubbleEl.style.transform = "translate(" + x + "px," + y + "px)";
+    bubbleEl.style.setProperty("--tail", cur.x - x + "px");
+  }
+
+  // ---------- window manager ----------
+  function findWin(id) {
+    return wins.find((w) => w.id === id) || null;
+  }
+
+  function restack() {
+    wins.forEach((w, i) => (w.el.style.zIndex = 2 + i));
+    wins.forEach((w) => {
+      w.tab.classList.remove("os-task-on");
+      w.el.classList.remove("os-focus");
+    });
+    for (let i = wins.length - 1; i >= 0; i--) {
+      if (!wins[i].min) {
+        wins[i].tab.classList.add("os-task-on");
+        wins[i].el.classList.add("os-focus");
+        break;
+      }
     }
-    win.classList.remove("hidden");
-    tasksEl.innerHTML = "";
-    const t = document.createElement("div");
-    t.className = "os-task";
-    t.textContent = winTitle.textContent;
-    tasksEl.appendChild(t);
   }
 
-  function closeWin() {
-    win.classList.add("hidden");
-    tasksEl.innerHTML = "";
+  function focusWin(w) {
+    w.min = false;
+    w.el.classList.remove("os-min");
+    wins.splice(wins.indexOf(w), 1);
+    wins.push(w);
+    restack();
   }
 
-  function buildGallery(result) {
-    const id = BossRegistry.list()[0];
-    const def = id && BossRegistry.get(id);
-    if (!def) {
-      winBody.textContent = "No photos yet.";
+  function minimizeWin(w) {
+    w.min = true;
+    w.el.classList.add("os-min");
+    restack();
+  }
+
+  function closeWin(w) {
+    const i = wins.indexOf(w);
+    if (i < 0) return;
+    if (w.api && typeof w.api.onClose === "function") {
+      const f = w.api.onClose;
+      w.api.onClose = null;
+      f();
+    }
+    wins.splice(i, 1);
+    w.el.remove();
+    w.tab.remove();
+    restack();
+  }
+
+  function closeAllWindows() {
+    wins.slice().forEach(closeWin);
+  }
+
+  function topWin() {
+    for (let i = wins.length - 1; i >= 0; i--) if (!wins[i].min) return wins[i];
+    return null;
+  }
+
+  function openApp(id, result, key) {
+    const def = OSApps.get(id);
+    if (!def) return;
+    key = key || id;
+    closeMenu();
+    let w = findWin(key);
+    if (w) {
+      focusWin(w);
       return;
     }
 
-    if (result) {
-      const r = document.createElement("div");
-      r.className = "os-result";
-      r.innerHTML =
-        "<b>TARGET ELIMINATED</b>" +
-        "<div>TIME " + GalleryScores.fmtTime(result.time) +
-        (result.newTime ? '  <em>NEW RECORD!</em>' : "") + "</div>" +
-        "<div>DAMAGE " + result.damage + "%" +
-        (result.newDamage ? '  <em>NEW RECORD!</em>' : "") + "</div>";
-      winBody.appendChild(r);
+    const top = 120 + wins.length * 22;
+    const el = document.createElement("div");
+    el.className = "os-window";
+    el.style.top = top + "px";
+    el.style.maxHeight = "calc(100% - " + (top + 210) + "px)";
+    el.innerHTML =
+      '<div class="os-titlebar"><span class="os-wtitle"></span>' +
+      '<span class="os-wbtns"><span class="os-win-min">_</span><span class="os-win-max">&#9633;</span><span class="os-win-x">X</span></span></div>' +
+      '<div class="os-win-body"></div>';
+    el.querySelector(".os-wtitle").textContent = def.title;
+    const body = el.querySelector(".os-win-body");
+
+    const tab = document.createElement("div");
+    tab.className = "os-task";
+    tab.textContent = def.title;
+
+    w = { id: key, el: el, tab: tab, body: body, min: false };
+    mark(el.querySelector(".os-win-min"), () => minimizeWin(w));
+    mark(el.querySelector(".os-win-max"), () => el.classList.toggle("os-max"));
+    mark(el.querySelector(".os-win-x"), () => closeWin(w));
+    if (def.maximized) el.classList.add("os-max");
+    mark(tab, () => {
+      if (w.min || w !== topWin()) focusWin(w);
+      else minimizeWin(w);
+    });
+
+    const api = {
+      body: body,
+      hot: mark,
+      close: () => closeWin(w),
+      say: say,
+      open: openApp, // open(appId, data, key): key lets one app have several windows
+      setTitle: (t) => {
+        el.querySelector(".os-wtitle").textContent = t;
+        tab.textContent = t;
+      },
+      onClose: null // an app can set this to run code when its window closes
+    };
+    w.api = api;
+    if (def.locked) {
+      body.innerHTML =
+        '<div class="os-locked"><div class="os-lock">ACCESS LOCKED</div><div></div></div>';
+      body.querySelector(".os-locked div:last-child").textContent = def.lockedText || "";
+    } else {
+      def.open(api, { result: result, fight: startFight });
     }
 
-    const best = GalleryScores.get(id);
-    const card = document.createElement("div");
-    card.className = "os-photo os-hot";
-    card.dataset.act = "fight";
-    card.dataset.boss = id;
-
-    const frame = document.createElement("div");
-    frame.className = "os-photo-img";
-    const sp = getBossSprites(def)[0];
-    const cv = document.createElement("canvas");
-    cv.width = 110;
-    cv.height = Math.round((110 * sp.height) / sp.width);
-    const g = cv.getContext("2d");
-    g.imageSmoothingEnabled = false;
-    g.drawImage(sp, 0, 0, cv.width, cv.height);
-    frame.appendChild(cv);
-
-    const info = document.createElement("div");
-    info.className = "os-photo-info";
-    info.innerHTML =
-      "<b>" + def.name + "</b>" +
-      "<div>" + (best
-        ? "BEST TIME " + GalleryScores.fmtTime(best.bestTime) +
-          "<br>LEAST DAMAGE " + best.bestDamage + "%"
-        : "NO RECORD YET") + "</div>" +
-      "<small>DOUBLE-TAP TO FIGHT</small>";
-    card.appendChild(frame);
-    card.appendChild(info);
-    winBody.appendChild(card);
+    winsEl.appendChild(el);
+    tasksEl.appendChild(tab);
+    wins.push(w);
+    restack();
   }
 
-  function activate(el) {
-    if (el.dataset.app) {
-      openApp(el.dataset.app);
-    } else if (el.dataset.act === "close") {
-      closeWin();
-    } else if (el.dataset.act === "fight") {
+  function startFight(bossId) {
+    running = false;
+    desk.classList.add("hidden");
+    closeAllWindows();
+    closeMenu();
+    hideBubble();
+    startGalleryFight(bossId);
+  }
+
+  // ---------- Start menu ----------
+  function buildMenu() {
+    const th = OSTheme.get();
+    menuEl.innerHTML = "";
+    const head = document.createElement("div");
+    head.className = "os-sm-head";
+    head.textContent = th.systemName;
+    menuEl.appendChild(head);
+
+    th.startApps.forEach((id) => {
+      const def = OSApps.get(id);
+      if (!def) return;
+      const row = document.createElement("div");
+      row.className = "os-sm-row";
+      const ic = th.icons.find((i) => i.app === id);
+      let pic;
+      if (ic) {
+        pic = document.createElement("img");
+        pic.src = ic.img;
+        pic.alt = "";
+        pic.draggable = false;
+      } else {
+        pic = document.createElement("i");
+        pic.textContent = def.glyph || "\u25A0";
+      }
+      const name = document.createElement("span");
+      name.textContent = def.title;
+      row.appendChild(pic);
+      row.appendChild(name);
+      if (def.locked) {
+        const tag = document.createElement("small");
+        tag.textContent = "LOCKED";
+        row.appendChild(tag);
+      }
+      mark(row, () => openApp(id));
+      menuEl.appendChild(row);
+    });
+
+    const line = document.createElement("div");
+    line.className = "os-sm-line";
+    menuEl.appendChild(line);
+
+    const power = [
+      ["restart", "Restart"],
+      ["shutdown", "Shut Down"]
+    ];
+    power.forEach((p) => {
+      const row = document.createElement("div");
+      row.className = "os-sm-row os-sm-power";
+      const pic = document.createElement("i");
+      pic.textContent = p[0] === "restart" ? "\u21BB" : "\u23FB";
+      const name = document.createElement("span");
+      name.textContent = p[1];
+      row.appendChild(pic);
+      row.appendChild(name);
+      mark(row, () => askConfirm(p[0]));
+      menuEl.appendChild(row);
+    });
+  }
+
+  function openMenu() {
+    menuOpen = true;
+    menuEl.classList.add("os-open");
+    startEl.classList.add("os-start-on");
+  }
+
+  function closeMenu() {
+    menuOpen = false;
+    menuEl.classList.remove("os-open");
+    startEl.classList.remove("os-start-on");
+  }
+
+  function toggleMenu() {
+    if (menuOpen) closeMenu();
+    else openMenu();
+  }
+
+  // ---------- power: confirmation, shut down, restart ----------
+  const CONFIRM_TEXT = {
+    shutdown: ["Shut Down", "Turn off the computer? Anything you have open will be closed.", "Shut Down"],
+    restart: ["Restart", "Restart the computer? Anything you have open will be closed.", "Restart"]
+  };
+
+  function askConfirm(kind) {
+    closeMenu();
+    confirmKind = kind;
+    const t = CONFIRM_TEXT[kind];
+    $("osConfirmTitle").textContent = t[0];
+    $("osConfirmText").textContent = t[1];
+    $("osConfirmNo").textContent = "Cancel";
+    $("osConfirmYes").textContent = t[2];
+    confirmEl.classList.remove("hidden");
+  }
+
+  function closeConfirm() {
+    confirmKind = null;
+    confirmEl.classList.add("hidden");
+  }
+
+  mark($("osConfirmNo"), closeConfirm);
+  mark($("osConfirmYes"), () => {
+    const kind = confirmKind;
+    closeConfirm();
+    powerDown(kind === "restart");
+  });
+
+  function powerDown(restart) {
+    closeAllWindows();
+    closeMenu();
+    hideBubble();
+    offEl.classList.remove("hidden");
+    offEl.classList.remove("os-off-in");
+    void offEl.offsetWidth;
+    offEl.classList.add("os-off-in");
+    powerBtn.classList.add("hidden");
+    offText.textContent = restart ? "Restarting..." : "Shutting down...";
+    setTimeout(() => {
       running = false;
       desk.classList.add("hidden");
-      closeWin();
-      startGalleryFight(el.dataset.boss);
-    }
+      if (restart) {
+        offEl.classList.add("hidden");
+        startBoot();
+      } else {
+        offText.textContent = "";
+        powerBtn.classList.remove("hidden");
+      }
+    }, 1600);
   }
+
+  powerBtn.addEventListener("click", () => {
+    powerBtn.classList.add("hidden");
+    offEl.classList.add("hidden");
+    startBoot();
+  });
 
   // ---------- cursor + joystick ----------
   function clickAtCursor() {
@@ -322,12 +547,17 @@ const OS = (function () {
     void cursorEl.offsetWidth;
     cursorEl.classList.add("os-click");
     if (navigator.vibrate) navigator.vibrate(15);
-    if (hot) {
-      if (!tipShown) {
-        tipShown = true;
-        tipEl.classList.add("hidden");
-      }
-      activate(hot);
+    if (!tipShown) {
+      tipShown = true;
+      tipEl.classList.add("hidden");
+    }
+    if (hot && hot.osClick) {
+      hot.osClick();
+    } else {
+      // a click on nothing: close the Start menu, or bring the window under the ship forward
+      const w = windowAt(cur.x, cur.y);
+      if (menuOpen) closeMenu();
+      else if (w && w !== topWin()) focusWin(w);
     }
   }
 
@@ -381,18 +611,21 @@ const OS = (function () {
   });
   joy.addEventListener("pointercancel", joyReset);
 
-  function findHot() {
-    const list = win.classList.contains("hidden")
-      ? iconsEl.querySelectorAll(".os-hot")
-      : win.querySelectorAll(".os-hot");
+  function inside(r, slop) {
+    return (
+      cur.x >= r.left - slop && cur.x <= r.right + slop &&
+      cur.y >= r.top - slop && cur.y <= r.bottom + slop
+    );
+  }
+
+  // smallest target under the ship (small buttons win over the big areas around them)
+  function smallest(list) {
     let best = null;
     let bestArea = Infinity;
     list.forEach((el) => {
       const r = el.getBoundingClientRect();
-      if (
-        cur.x >= r.left - HOT_SLOP && cur.x <= r.right + HOT_SLOP &&
-        cur.y >= r.top - HOT_SLOP && cur.y <= r.bottom + HOT_SLOP
-      ) {
+      if (!r.width || !r.height) return;
+      if (inside(r, HOT_SLOP)) {
         const area = r.width * r.height;
         if (area < bestArea) {
           best = el;
@@ -400,15 +633,41 @@ const OS = (function () {
         }
       }
     });
+    return best;
+  }
+
+  function windowAt(x, y) {
+    for (let i = wins.length - 1; i >= 0; i--) {
+      if (wins[i].min) continue;
+      const r = wins[i].el.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return wins[i];
+    }
+    return null;
+  }
+
+  // Which target is the ship over? Layers, top first:
+  // confirmation box > Start menu > taskbar > windows (front to back) > desktop icons
+  function pickHot() {
+    if (confirmKind) return smallest(confirmEl.querySelectorAll(".os-hot"));
+    if (menuOpen) {
+      const m = smallest(menuEl.querySelectorAll(".os-hot"));
+      if (m) return m;
+    }
+    const bar = smallest([startEl].concat(Array.from(tasksEl.querySelectorAll(".os-hot"))));
+    if (bar) return bar;
+    const w = windowAt(cur.x, cur.y);
+    if (w) return smallest(w.el.querySelectorAll(".os-hot")) || (w.el.osClick ? w.el : null);
+    return smallest(iconsEl.querySelectorAll(".os-hot"));
+  }
+
+  function findHot() {
+    const best = pickHot();
     if (best !== hot) {
       if (hot) hot.classList.remove("os-hover");
       if (best) best.classList.add("os-hover");
       hot = best;
     }
   }
-  // the window close button is a target too
-  $("osWinClose").classList.add("os-hot");
-  $("osWinClose").dataset.act = "close";
 
   function tick(now) {
     if (!running) return;
@@ -433,6 +692,7 @@ const OS = (function () {
     cur.x = Math.min(Math.max(cur.x, 0), w);
     cur.y = Math.min(Math.max(cur.y, 0), h);
     cursorEl.style.transform = "translate(" + (cur.x - 18) + "px," + (cur.y - 6) + "px)";
+    placeBubble();
 
     findHot();
     clockT += dt;

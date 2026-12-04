@@ -301,7 +301,7 @@ h1 span {
 
 .joystick {
   position: absolute;
-  left: 24px;
+  right: 24px; /* joystick always on the right */
   bottom: 85px;
   width: 120px;
   height: 120px;

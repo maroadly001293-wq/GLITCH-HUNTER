@@ -4,7 +4,8 @@
 // OSTheme.set("id"). desktop.js never hard-codes a name, color, icon or note.
 //   wallpaper : css class from styles/os.css (or later an image url)
 //   colors    : css variables applied on the desktop root
-//   icons     : desktop icons. app = "gallery" opens the gallery, "locked" shows COMING SOON
+//   icons     : desktop icons. app = an id registered in src/os/apps/ (OSApps)
+//   startApps : programs listed in the Start menu, in order
 //   sound     : startup chime as a note list {f: Hz, t: start sec, d: length sec, v: volume}
 //   bootLines : text printed on the terminal while the system loads (about bootSeconds)
 const OSTheme = (function () {
@@ -25,10 +26,12 @@ const OSTheme = (function () {
         "--os-title-bottom": "#1a49b5"
       },
       icons: [
-        { id: "computer", label: "My Computer", img: "src/os/icons/my-computer.png", app: "locked" },
+        { id: "computer", label: "My Computer", img: "src/os/icons/my-computer.png", app: "computer" },
         { id: "gallery", label: "Photo Gallery", img: "src/os/icons/photo-gallery.png", app: "gallery" },
-        { id: "browser", label: "Browser", img: "src/os/icons/browser.png", app: "locked" }
+        { id: "browser", label: "Browser", img: "src/os/icons/browser.png", app: "browser" }
       ],
+      // order of the programs in the Start menu (ids from OSApps; behaviour lives in src/os/apps/)
+      startApps: ["gallery", "computer", "browser", "paint"],
       bootSeconds: 3,
       bootLines: [
         "BIOS check ................ OK",

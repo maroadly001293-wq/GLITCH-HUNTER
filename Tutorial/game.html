@@ -5,21 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#000000">
   <title>GLITCH HUNTER</title>
-  <link rel="stylesheet" href="styles/main.css">
-  <link rel="stylesheet" href="styles/os.css">
-  <script src="src/player/ships.js" defer></script>
-  <script src="src/player/weapons.js" defer></script>
-  <script src="src/player/abilities.js" defer></script>
-  <script src="src/player/loadout.js" defer></script>
-  <script src="src/player/wallet.js" defer></script>
-  <script src="src/bosses/registry.js" defer></script>
-  <script src="src/bosses/virus-t7.js" defer></script>
-  <script src="src/cutscenes/tutorial-end.js" defer></script>
-  <script src="src/hardware.js" defer></script>
-  <script src="src/main.js" defer></script>
-  <script src="src/os/theme.js" defer></script>
-  <script src="src/os/scores.js" defer></script>
-  <script src="src/os/desktop.js" defer></script>
+  <link rel="stylesheet" href="styles/main.css?v=b7">
+  <link rel="stylesheet" href="styles/os.css?v=b7">
+  <script src="src/player/ships.js?v=b7" defer></script>
+  <script src="src/player/weapons.js?v=b7" defer></script>
+  <script src="src/player/abilities.js?v=b7" defer></script>
+  <script src="src/player/loadout.js?v=b7" defer></script>
+  <script src="src/player/wallet.js?v=b7" defer></script>
+  <script src="src/bosses/registry.js?v=b7" defer></script>
+  <script src="src/bosses/virus-t7.js?v=b7" defer></script>
+  <script src="src/cutscenes/tutorial-end.js?v=b7" defer></script>
+  <script src="src/hardware.js?v=b7" defer></script>
+  <script src="src/player/inventory.js?v=b7" defer></script>
+  <script src="src/main.js?v=b7" defer></script>
+  <script src="src/os/theme.js?v=b7" defer></script>
+  <script src="src/os/scores.js?v=b7" defer></script>
+  <script src="src/os/apps.js?v=b7" defer></script>
+  <script src="src/os/apps/locked.js?v=b7" defer></script>
+  <script src="src/os/apps/gallery.js?v=b7" defer></script>
+  <script src="src/os/apps/build.js?v=b7" defer></script>
+  <script src="src/os/apps/computer.js?v=b7" defer></script>
+  <script src="src/os/apps/viewer.js?v=b7" defer></script>
+  <script src="src/os/desktop.js?v=b7" defer></script>
 </head>
 <body>
   <main id="game">
@@ -98,9 +105,18 @@
     <section id="osDesktop" class="os-desktop hidden">
       <div id="osWallpaper" class="os-wallpaper"><i class="os-glitch"></i></div>
       <div id="osIcons" class="os-icons"></div>
-      <div id="osWindow" class="os-window hidden">
-        <div class="os-titlebar"><span id="osWinTitle"></span><span id="osWinClose" class="os-win-x">X</span></div>
-        <div id="osWinBody" class="os-win-body"></div>
+      <div id="osWindows"></div>
+      <div id="osStartMenu" class="os-startmenu"></div>
+      <div id="osConfirm" class="os-confirm hidden">
+        <div class="os-confirm-box">
+          <div id="osConfirmTitle" class="os-confirm-title"></div>
+          <div id="osConfirmText" class="os-confirm-text"></div>
+          <div class="os-confirm-btns">
+            <div id="osConfirmNo" class="os-cbtn"></div>
+            <div id="osConfirmYes" class="os-cbtn os-cbtn-yes"></div>
+          </div>
+          <div class="os-confirm-hint">MOVE THE SHIP ON A BUTTON, THEN DOUBLE-TAP THE JOYSTICK</div>
+        </div>
       </div>
       <div class="os-taskbar">
         <div id="osStart" class="os-start"></div>
@@ -112,7 +128,13 @@
         <div class="joystick-ring"></div>
         <div id="osKnob" class="joystick-knob"></div>
       </div>
+      <div id="osBubble" class="os-bubble hidden"></div>
       <div id="osCursor" class="os-cursor"><canvas width="36" height="36"></canvas></div>
+    </section>
+
+    <section id="osOff" class="os-off hidden">
+      <div id="osOffText" class="os-off-text"></div>
+      <button id="osPowerBtn" class="os-power hidden" type="button">POWER ON</button>
     </section>
 
     <section id="pauseScreen" class="screen pause-screen hidden">

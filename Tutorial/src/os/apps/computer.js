@@ -1,0 +1,142 @@
+// My Computer: a file explorer window. To add a file, add one row to FILES.
+//   name : shown under the icon          icon : "exe" | "txt" | "docx"
+//   open(win) : runs when the player double-taps it (win.open / win.say come from desktop.js)
+(function () {
+  const ICONS = {
+    exe:
+      '<svg viewBox="0 0 40 40"><rect x="3" y="6" width="34" height="28" rx="3" fill="#dfe7f5" stroke="#1a49b5" stroke-width="2"/>' +
+      '<rect x="3" y="6" width="34" height="7" rx="2" fill="#2f6fe0"/>' +
+      '<path d="M14 21l-5 5 5 5M26 21l5 5-5 5" stroke="#1a49b5" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    txt:
+      '<svg viewBox="0 0 40 40"><path d="M9 3h16l8 8v26H9z" fill="#fff" stroke="#7b8aa8" stroke-width="2"/>' +
+      '<path d="M25 3v8h8" fill="#e3e8f2" stroke="#7b8aa8" stroke-width="2"/>' +
+      '<path d="M14 18h14M14 23h14M14 28h10" stroke="#9aa7c0" stroke-width="2" stroke-linecap="round"/></svg>',
+    docx:
+      '<svg viewBox="0 0 40 40"><path d="M9 3h16l8 8v26H9z" fill="#fff" stroke="#7b8aa8" stroke-width="2"/>' +
+      '<path d="M25 3v8h8" fill="#e3e8f2" stroke="#7b8aa8" stroke-width="2"/>' +
+      '<rect x="5" y="17" width="17" height="13" rx="2" fill="#2b5fc7"/>' +
+      '<path d="M8 20l2 7 2.5-5 2.5 5 2-7" stroke="#fff" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>'
+  };
+
+  // ---- parts.txt: info about the parts, written as an unfinished draft ----
+  function partsText() {
+    const cpu = Hardware.parts.cpu[1];
+    const gpu = Hardware.parts.gpu[1];
+    return [
+      "PARTS - DRAFT (not final)",
+      "",
+      "SIZE ON THE DISK: RAM 1 GB, CPU 4 GB, GPU 6 GB, MOTHERBOARD 5 GB",
+      "",
+      "RAM",
+      "  raises endurance (Health/Overload limit)",
+      "  shortens the freeze caused by Glitch enemies",
+      "",
+      "CPU",
+      "  raises auto fire rate and target processing speed",
+      "  now: " + cpu.name + " = " + cpu.label,
+      "",
+      "GPU",
+      "  raises damage",
+      "  unlocks visual effects and special abilities",
+      "  now: " + gpu.name + " = " + gpu.label,
+      "",
+      "HDD / SSD",
+      "  sets the inventory capacity for parts and resources",
+      "",
+      "MOTHERBOARD",
+      "  parts must be compatible: socket, RAM generation,",
+      "  max capacity, BIOS",
+      "",
+      "TODO: prices, unlock requirements, more levels..."
+    ].join("\n");
+  }
+
+  // ---- school-work.docx: the sus file. Warnings first, then it opens once, then never again ----
+  const SCHOOL_KEY = "glitchHunterSchoolFile";
+  const WARNINGS = [
+    "This school file doesn't contain anything important",
+    "I don't recommend it",
+    "This is a bad idea",
+    "I'm warning you!!!"
+  ];
+  const SCHOOL_TEXT = "I've got you, little sneaky...\n\nYou won't find what you're looking for here ;)";
+
+  function loadSchool() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SCHOOL_KEY));
+      if (s && typeof s.tries === "number") return s;
+    } catch (e) {}
+    return { tries: 0, fooled: false };
+  }
+
+  function saveSchool(s) {
+    try {
+      localStorage.setItem(SCHOOL_KEY, JSON.stringify(s));
+    } catch (e) {}
+  }
+
+  function openSchool(win) {
+    const s = loadSchool();
+    if (s.fooled) {
+      win.say("You have already been fooled", 2600);
+    } else if (s.tries < WARNINGS.length) {
+      win.say(WARNINGS[s.tries], 3000);
+      s.tries++;
+      saveSchool(s);
+    } else {
+      // after the last warning it opens; once it is closed it never opens again
+      win.open(
+        "viewer",
+        {
+          title: "school-work.docx - Document",
+          kind: "docx",
+          text: SCHOOL_TEXT,
+          onClose: function () {
+            const t = loadSchool();
+            t.fooled = true;
+            saveSchool(t);
+          }
+        },
+        "doc:school"
+      );
+    }
+  }
+
+  const FILES = [
+    { name: "build.exe", icon: "exe", open: (win) => win.open("build") },
+    {
+      name: "parts.txt",
+      icon: "txt",
+      open: (win) =>
+        win.open("viewer", { title: "parts.txt - Notepad", kind: "txt", text: partsText() }, "doc:parts")
+    },
+    { name: "school-work.docx", icon: "docx", open: openSchool }
+  ];
+
+  OSApps.register({
+    id: "computer",
+    title: "My Computer",
+    open(win) {
+      const root = document.createElement("div");
+      root.className = "os-ex";
+      root.innerHTML =
+        '<div class="os-ex-menu"><span>File</span><span>Edit</span><span>View</span><span>Help</span></div>' +
+        '<div class="os-ex-tools"><span class="os-ex-btn off">&#9664; Back</span><span class="os-ex-btn off">&#9650; Up</span></div>' +
+        '<div class="os-ex-addr"><i>Address</i><span>C:\\GLITCH_OS\\</span></div>' +
+        '<div class="os-ex-files"></div>' +
+        '<div class="os-ex-status">' + FILES.length + " object(s)</div>";
+      const grid = root.querySelector(".os-ex-files");
+      FILES.forEach((f) => {
+        const tile = document.createElement("div");
+        tile.className = "os-file";
+        tile.innerHTML = ICONS[f.icon];
+        const label = document.createElement("span");
+        label.textContent = f.name;
+        tile.appendChild(label);
+        win.hot(tile, () => f.open(win));
+        grid.appendChild(tile);
+      });
+      win.body.appendChild(root);
+    }
+  });
+})();
