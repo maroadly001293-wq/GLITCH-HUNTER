@@ -216,6 +216,7 @@
 .os-dev-sign { margin-top: 18px; padding: 14px 8px; text-align: center; font-family: monospace, "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji"; font-size: 13px; letter-spacing: .5px; color: #39ff14; background: #0b1a0b; border-radius: 6px; }
 
 /* ---- photo wallpaper (assets/wallpaper.jpg): fills the screen; at 16:9 (a PC) the whole picture shows ---- */
+/* Wallpaper: Photo by Chris Barbalis on Unsplash */
 .wp-hills { background: #08709a url("../assets/wallpaper.jpg?v=b10") 50% 60% / cover no-repeat; }
 
 /* ---- gamepad: in TOUCH mode the ship appears only while a controller is being used ---- */
