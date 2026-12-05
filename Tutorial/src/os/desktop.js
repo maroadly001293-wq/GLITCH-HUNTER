@@ -59,6 +59,8 @@ const OS = (function () {
   // desktop control mode: "touch" (default) or "ship"; remembered on this phone
   const CTRL_KEY = "glitchHunterDeskControl";
   let ctrl = "touch";
+  let padOn = false; // a gamepad is being used (shows the ship even in touch mode)
+  let padPrev = { a: false, b: false, s: false };
   try {
     if (localStorage.getItem(CTRL_KEY) === "ship") ctrl = "ship";
   } catch (e) {}
@@ -213,6 +215,10 @@ const OS = (function () {
     g.closePath();
     g.fill();
     g.setTransform(1, 0, 0, 1, 0, 0);
+    // on a PC the real mouse pointer is the ship too (its tip is the click point)
+    try {
+      desk.style.cursor = "url(" + c.toDataURL("image/png") + ") 18 6, auto";
+    } catch (e) {}
   }
 
   function showDesktop(opts) {
@@ -450,6 +456,60 @@ const OS = (function () {
     closeMenu();
     hideBubble();
     startGalleryFight(bossId);
+  }
+
+  // ---------- gamepad ----------
+  // Stick or d-pad moves the ship, A clicks, B closes the front window, Start opens the menu.
+  function setPad(on) {
+    if (padOn === on) return;
+    padOn = on;
+    desk.classList.toggle("os-pad", on);
+    if (!on && ctrl === "touch" && hot) {
+      hot.classList.remove("os-hover");
+      hot = null;
+    }
+  }
+
+  function pollPad(dt) {
+    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    let pad = null;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i] && list[i].connected) {
+        pad = list[i];
+        break;
+      }
+    }
+    if (!pad) {
+      if (padOn) setPad(false);
+      return;
+    }
+    const down = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
+    let x = pad.axes[0] || 0;
+    let y = pad.axes[1] || 0;
+    if (down(14)) x -= 1;
+    if (down(15)) x += 1;
+    if (down(12)) y -= 1;
+    if (down(13)) y += 1;
+    const m = Math.hypot(x, y);
+    const a = down(0);
+    const b = down(1);
+    const s = down(9);
+    const wasOn = padOn;
+    if ((m > 0.25 || a || b || s) && !padOn) setPad(true);
+    if (m > 0.25) {
+      const k = Math.min(1, m);
+      cur.x += (x / m) * k * CURSOR_SPEED * dt;
+      cur.y += (y / m) * k * CURSOR_SPEED * dt;
+    }
+    if (wasOn || ctrl !== "touch") {
+      if (a && !padPrev.a) clickAtCursor();
+      if (b && !padPrev.b) {
+        const t = topWin();
+        if (t) closeWin(t);
+      }
+      if (s && !padPrev.s) toggleMenu();
+    }
+    padPrev = { a: a, b: b, s: s };
   }
 
   // ---------- control mode (touch / ship) ----------
@@ -710,6 +770,7 @@ const OS = (function () {
   let tp = null;
   desk.addEventListener("pointerdown", (e) => {
     if (ctrl !== "touch" || !e.isPrimary) return;
+    if (padOn) setPad(false);
     tp = {
       id: e.pointerId,
       x: e.clientX,
@@ -816,12 +877,13 @@ const OS = (function () {
       cur.x += vec.x * CURSOR_SPEED * dt;
       cur.y += vec.y * CURSOR_SPEED * dt;
     }
+    if (!fly) pollPad(dt);
     cur.x = Math.min(Math.max(cur.x, 0), w);
     cur.y = Math.min(Math.max(cur.y, 0), h);
     cursorEl.style.transform = "translate(" + (cur.x - 18) + "px," + (cur.y - 6) + "px)";
     placeBubble();
 
-    if (ctrl !== "touch") findHot();
+    if (ctrl !== "touch" || padOn) findHot();
     clockT += dt;
     if (clockT > 20) {
       clockT = 0;

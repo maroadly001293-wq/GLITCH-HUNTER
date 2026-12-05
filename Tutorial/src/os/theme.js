@@ -15,7 +15,7 @@ const OSTheme = (function () {
     meadow: {
       id: "meadow",
       systemName: "glitch.OS",
-      wallpaper: "wp-meadow",
+      wallpaper: "wp-hills",
       colors: {
         "--os-task-top": "#3f7be0",
         "--os-task-bottom": "#1c4fb8",
