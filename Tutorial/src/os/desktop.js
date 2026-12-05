@@ -1,7 +1,8 @@
 // ===== glitch.OS : terminal boot + desktop =====
 // Flow: terminal asks for ENTER -> fake loading (theme.bootSeconds) -> startup sound -> desktop.
-// The player's ship is the mouse cursor. Move it with the joystick; to click, stop on
-// something and double-tap the joystick. Look and sound come from theme.js.
+// Two control modes (Start menu -> Control): TOUCH (default: tap things directly) and SHIP
+// (the ship is the mouse cursor: move it with the joystick; to click, stop on something and
+// double-tap the joystick). Look and sound come from theme.js.
 // This file is the window manager + Start menu + power (shut down / restart).
 // The programs themselves live in src/os/apps/ and register in apps.js.
 // Needs these globals from main.js: mode, menu, hud, cinematic, pauseScreen,
@@ -54,6 +55,13 @@ const OS = (function () {
   let menuOpen = false;
   let confirmKind = null; // "shutdown" | "restart" while the confirmation is open
   const wins = []; // open windows, back to front
+
+  // desktop control mode: "touch" (default) or "ship"; remembered on this phone
+  const CTRL_KEY = "glitchHunterDeskControl";
+  let ctrl = "touch";
+  try {
+    if (localStorage.getItem(CTRL_KEY) === "ship") ctrl = "ship";
+  } catch (e) {}
 
   function completed() {
     try {
@@ -213,6 +221,7 @@ const OS = (function () {
     boot.classList.add("hidden");
     offEl.classList.add("hidden");
     buildDesktop();
+    applyControl();
     drawCursor();
     closeAllWindows();
     closeMenu();
@@ -443,6 +452,27 @@ const OS = (function () {
     startGalleryFight(bossId);
   }
 
+  // ---------- control mode (touch / ship) ----------
+  function applyControl() {
+    desk.classList.toggle("os-touch", ctrl === "touch");
+    if (hot) {
+      hot.classList.remove("os-hover");
+      hot = null;
+    }
+    vec.x = vec.y = 0;
+    jp = null;
+    tp = null;
+  }
+
+  function setControl(mode) {
+    ctrl = mode;
+    try {
+      localStorage.setItem(CTRL_KEY, mode);
+    } catch (e) {}
+    applyControl();
+    buildMenu();
+  }
+
   // ---------- Start menu ----------
   function buildMenu() {
     const th = OSTheme.get();
@@ -485,6 +515,21 @@ const OS = (function () {
     line.className = "os-sm-line";
     menuEl.appendChild(line);
 
+    const cRow = document.createElement("div");
+    cRow.className = "os-sm-row";
+    const cPic = document.createElement("i");
+    cPic.textContent = "\u2699";
+    const cName = document.createElement("span");
+    cName.textContent = "Control: " + (ctrl === "touch" ? "Touch" : "Ship");
+    cRow.appendChild(cPic);
+    cRow.appendChild(cName);
+    mark(cRow, () => askConfirm("control"));
+    menuEl.appendChild(cRow);
+
+    const line2 = document.createElement("div");
+    line2.className = "os-sm-line";
+    menuEl.appendChild(line2);
+
     const power = [
       ["restart", "Restart"],
       ["shutdown", "Shut Down"]
@@ -526,10 +571,20 @@ const OS = (function () {
     restart: ["Restart", "Restart the computer? Anything you have open will be closed.", "Restart"]
   };
 
+  function confirmInfo(kind) {
+    if (kind === "control") {
+      return ctrl === "touch"
+        ? ["Control mode", "Switch to SHIP mode? The joystick moves the ship and a double-tap clicks, so touching things directly stops working. Harder, made for experienced players.", "Enter"]
+        : ["Control mode", "Switch to TOUCH mode? The ship and the joystick will be hidden and you tap things directly.", "Enter"];
+    }
+    return CONFIRM_TEXT[kind];
+  }
+
   function askConfirm(kind) {
     closeMenu();
     confirmKind = kind;
-    const t = CONFIRM_TEXT[kind];
+    const t = confirmInfo(kind);
+    $("osConfirmYes").classList.toggle("os-cbtn-go", kind === "control");
     $("osConfirmTitle").textContent = t[0];
     $("osConfirmText").textContent = t[1];
     $("osConfirmNo").textContent = "Cancel";
@@ -546,7 +601,8 @@ const OS = (function () {
   mark($("osConfirmYes"), () => {
     const kind = confirmKind;
     closeConfirm();
-    powerDown(kind === "restart");
+    if (kind === "control") setControl(ctrl === "touch" ? "ship" : "touch");
+    else powerDown(kind === "restart");
   });
 
   function powerDown(restart) {
@@ -648,6 +704,40 @@ const OS = (function () {
   });
   joy.addEventListener("pointercancel", joyReset);
 
+  // TOUCH mode: a quick tap anywhere on the desktop clicks what is under the finger
+  // (same targets and layers as the ship). A drag is not a tap; dragging inside a window
+  // body scrolls it (the browser does that, it cancels the pointer when scrolling starts).
+  let tp = null;
+  desk.addEventListener("pointerdown", (e) => {
+    if (ctrl !== "touch" || !e.isPrimary) return;
+    tp = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      t: performance.now(),
+      drag: false
+    };
+  });
+  desk.addEventListener("pointermove", (e) => {
+    if (ctrl !== "touch" || !tp || tp.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - tp.x, e.clientY - tp.y) > 12) tp.drag = true;
+  });
+  desk.addEventListener("pointerup", (e) => {
+    if (ctrl !== "touch" || !tp || tp.id !== e.pointerId) return;
+    const wasDrag = tp.drag;
+    const long = performance.now() - tp.t > 600;
+    tp = null;
+    if (wasDrag || long) return;
+    cur.x = e.clientX;
+    cur.y = e.clientY;
+    fly = null;
+    hot = pickHot();
+    clickAtCursor();
+  });
+  desk.addEventListener("pointercancel", () => {
+    tp = null;
+  });
+
   function inside(r, slop) {
     return (
       cur.x >= r.left - slop && cur.x <= r.right + slop &&
@@ -731,7 +821,7 @@ const OS = (function () {
     cursorEl.style.transform = "translate(" + (cur.x - 18) + "px," + (cur.y - 6) + "px)";
     placeBubble();
 
-    findHot();
+    if (ctrl !== "touch") findHot();
     clockT += dt;
     if (clockT > 20) {
       clockT = 0;

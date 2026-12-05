@@ -48,7 +48,7 @@
 .os-win-x { width: 26px; height: 22px; line-height: 20px; text-align: center; background: #d9482b; border: 1px solid #fff; border-radius: 4px; font-size: 13px; }
 /* window = title bar + (body | side scrollbar); the native scrollbar is hidden, ours is drawn instead */
 .os-win-main { flex: 1; min-height: 0; display: flex; }
-.os-win-body { flex: 1; min-width: 0; padding: 10px; overflow-y: auto; color: #1b2433; font-size: 13px; touch-action: pan-y; scrollbar-width: none; }
+.os-win-body { flex: 1; min-width: 0; padding: 10px; overflow-y: auto; color: #1b2433; font-size: 13px; scrollbar-width: none; }
 .os-win-body::-webkit-scrollbar { display: none; }
 .os-sb { width: 24px; flex: none; display: flex; flex-direction: column; background: #dfe5f1; border-left: 1px solid #b9c3d6; }
 .os-sb-off { display: none; }
@@ -196,3 +196,7 @@
 .bd-part.bd-sel { background: #d6f5dd; border-color: #1fa84a; box-shadow: 0 0 8px #1fa84a; }
 .bd-part.os-hover { border-color: #39ff14; box-shadow: 0 0 10px #39ff14; }
 .bd-msg { padding: 4px 8px 6px; color: #5a6a86; font-size: 9px; letter-spacing: .5px; text-align: center; }
+
+/* ---- control mode: in TOUCH mode the ship, the joystick and the ship tip are hidden ---- */
+.os-touch .os-joy, .os-touch .os-cursor, .os-touch .os-tip, .os-touch .os-confirm-hint { display: none !important; }
+.os-cbtn-yes.os-cbtn-go { background: #2f8a2a; border-color: #1c5e1a; }
