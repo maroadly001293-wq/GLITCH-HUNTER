@@ -333,6 +333,39 @@ const OS = (function () {
     return null;
   }
 
+  // side scrollbar for a window: shows only when the content is taller than the window.
+  // The ship uses it like a mouse: double-tap an arrow to scroll a little, or double-tap
+  // the track above/below the thumb to scroll a page. A finger drag on the body also works.
+  function setupScrollbar(el, body) {
+    const sb = el.querySelector(".os-sb");
+    const track = el.querySelector(".os-sb-track");
+    const thumb = el.querySelector(".os-sb-thumb");
+    function upd() {
+      const max = body.scrollHeight - body.clientHeight;
+      if (max <= 2) {
+        sb.classList.add("os-sb-off");
+        return;
+      }
+      sb.classList.remove("os-sb-off");
+      const th = track.clientHeight;
+      const size = Math.max(24, (th * body.clientHeight) / body.scrollHeight);
+      thumb.style.height = size + "px";
+      thumb.style.transform = "translateY(" + (th - size) * (body.scrollTop / max) + "px)";
+    }
+    body.addEventListener("scroll", upd);
+    if (window.ResizeObserver) new ResizeObserver(upd).observe(body);
+    new MutationObserver(upd).observe(body, { childList: true, subtree: true, characterData: true });
+    setTimeout(upd, 0);
+    mark(el.querySelector(".os-sb-up"), () => body.scrollBy({ top: -60, behavior: "smooth" }));
+    mark(el.querySelector(".os-sb-down"), () => body.scrollBy({ top: 60, behavior: "smooth" }));
+    mark(track, () => {
+      const r = thumb.getBoundingClientRect();
+      const page = body.clientHeight * 0.8;
+      if (cur.y < r.top) body.scrollBy({ top: -page, behavior: "smooth" });
+      else if (cur.y > r.bottom) body.scrollBy({ top: page, behavior: "smooth" });
+    });
+  }
+
   function openApp(id, result, key) {
     const def = OSApps.get(id);
     if (!def) return;
@@ -352,9 +385,13 @@ const OS = (function () {
     el.innerHTML =
       '<div class="os-titlebar"><span class="os-wtitle"></span>' +
       '<span class="os-wbtns"><span class="os-win-min">_</span><span class="os-win-max">&#9633;</span><span class="os-win-x">X</span></span></div>' +
-      '<div class="os-win-body"></div>';
+      '<div class="os-win-main"><div class="os-win-body"></div>' +
+      '<div class="os-sb os-sb-off"><div class="os-sb-btn os-sb-up">&#9650;</div>' +
+      '<div class="os-sb-track"><div class="os-sb-thumb"></div></div>' +
+      '<div class="os-sb-btn os-sb-down">&#9660;</div></div></div>';
     el.querySelector(".os-wtitle").textContent = def.title;
     const body = el.querySelector(".os-win-body");
+    setupScrollbar(el, body);
 
     const tab = document.createElement("div");
     tab.className = "os-task";
