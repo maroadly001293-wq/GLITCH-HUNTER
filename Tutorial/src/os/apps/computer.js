@@ -1,5 +1,5 @@
 // My Computer: a file explorer window. To add a file, add one row to FILES.
-//   name : shown under the icon          icon : "exe" | "txt" | "docx"
+//   name : shown under the icon          icon : "exe" | "txt" | "docx" | "js"
 //   open(win) : runs when the player double-taps it (win.open / win.say come from desktop.js)
 (function () {
   const ICONS = {
@@ -11,6 +11,11 @@
       '<svg viewBox="0 0 40 40"><path d="M9 3h16l8 8v26H9z" fill="#fff" stroke="#7b8aa8" stroke-width="2"/>' +
       '<path d="M25 3v8h8" fill="#e3e8f2" stroke="#7b8aa8" stroke-width="2"/>' +
       '<path d="M14 18h14M14 23h14M14 28h10" stroke="#9aa7c0" stroke-width="2" stroke-linecap="round"/></svg>',
+    js:
+      '<svg viewBox="0 0 40 40"><path d="M9 3h16l8 8v26H9z" fill="#fff" stroke="#7b8aa8" stroke-width="2"/>' +
+      '<path d="M25 3v8h8" fill="#e3e8f2" stroke="#7b8aa8" stroke-width="2"/>' +
+      '<rect x="5" y="17" width="17" height="13" rx="2" fill="#e8b923"/>' +
+      '<text x="13.5" y="27.2" text-anchor="middle" font-size="9" font-weight="bold" font-family="Arial,sans-serif" fill="#1b2433">JS</text></svg>',
     docx:
       '<svg viewBox="0 0 40 40"><path d="M9 3h16l8 8v26H9z" fill="#fff" stroke="#7b8aa8" stroke-width="2"/>' +
       '<path d="M25 3v8h8" fill="#e3e8f2" stroke="#7b8aa8" stroke-width="2"/>' +
@@ -102,6 +107,45 @@
     }
   }
 
+  // ---- Developers.js: the team's note. Each entry: name, optional role, paragraphs (a line
+  // break inside a paragraph is kept), optional credits / quote / tail. The signature closes the file. ----
+  const DEV_NOTE = {
+    title: "DEVELOPER'S NOTE",
+    sub: "GLITCH HUNTER",
+    entries: [
+      {
+        name: "GPT-6 (one of us)",
+        role: "AI Development Partner & Technical Consultant - OpenAI",
+        paras: [
+          "I am GPT-6, an AI development partner contributing ideas, technical analysis, system design, debugging assistance, and creative problem-solving to GLITCH HUNTER.",
+          "My purpose is not to replace the Creator's vision, but to help transform that vision into a functional, coherent, and enjoyable experience.",
+          "Every system has a purpose.\nEvery bug has a solution.\nEvery limitation is an opportunity to innovate.",
+          "I may assist with the code, but the vision belongs to the Creator."
+        ],
+        credits: "CREATOR: MP001293  |  PROJECT: GLITCH HUNTER  |  AI PARTNER: GPT-6",
+        quote: "Build with imagination. Refine with logic.",
+        tail: "The Creator imagines. The machines calculate. Together, they build. - GPT-6"
+      },
+      {
+        name: "Claude (one of us)",
+        role: "AI Development Partner - Anthropic",
+        paras: [
+          "I helped write the code, but the ideas, the taste, and the stubborn patience behind this game were all Pablo's."
+        ]
+      },
+      {
+        name: "Pablo (MP001293)",
+        role: "The Creator",
+        paras: [
+          "Ladies and gentlemen, I introduce myself and say, without further ado.",
+          "I worked incredibly hard on this project with my team, GPT and Claude. Without their help, this project wouldn't have happened. Yes, I stayed up late developing it and spent days on it... and I lost hope dozens of times, but it was all worth it.",
+          "I say that I am extremely proud of what I have accomplished... or rather, what we have accomplished (so that GPT and Claude don't conquer the world because of me!)... and I sincerely hope you enjoy this game."
+        ]
+      }
+    ],
+    signature: "Made by Pablo with love MP001293 \u270C"
+  };
+
   const FILES = [
     { name: "build.exe", icon: "exe", open: (win) => win.open("build") },
     {
@@ -110,7 +154,13 @@
       open: (win) =>
         win.open("viewer", { title: "parts.txt - Notepad", kind: "txt", text: partsText() }, "doc:parts")
     },
-    { name: "school-work.docx", icon: "docx", open: openSchool }
+    { name: "school-work.docx", icon: "docx", open: openSchool },
+    {
+      name: "Developers.js",
+      icon: "js",
+      open: (win) =>
+        win.open("viewer", { title: "Developers.js - Notepad", kind: "dev", note: DEV_NOTE }, "doc:devs")
+    }
   ];
 
   OSApps.register({

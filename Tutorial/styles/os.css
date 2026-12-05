@@ -200,3 +200,18 @@
 /* ---- control mode: in TOUCH mode the ship, the joystick and the ship tip are hidden ---- */
 .os-touch .os-joy, .os-touch .os-cursor, .os-touch .os-tip, .os-touch .os-confirm-hint { display: none !important; }
 .os-cbtn-yes.os-cbtn-go { background: #2f8a2a; border-color: #1c5e1a; }
+
+/* ---- Developers.js (viewer kind "dev"): an elegant team note ---- */
+.os-doc-dev { background: #cfd6e6; }
+.os-doc-dev .os-doc-page { margin: 10px; padding: 16px 14px; white-space: normal; font-family: Georgia, serif; font-size: 14px; line-height: 1.55; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.os-dev-title { text-align: center; font-weight: bold; letter-spacing: 3px; font-size: 15px; color: #1a49b5; }
+.os-dev-sub { text-align: center; font-size: 11px; letter-spacing: 4px; color: #5a6a86; margin: 2px 0 14px; padding-bottom: 12px; border-bottom: 1px solid #c2cbdd; }
+.os-dev-card { margin: 0 0 16px; padding: 2px 0 2px 12px; border-left: 3px solid var(--os-title-bottom, #1a49b5); }
+.os-dev-name { font-weight: bold; font-size: 15px; color: #1a49b5; }
+.os-dev-role { font-size: 11px; color: #5a6a86; font-style: italic; margin-bottom: 8px; }
+.os-dev-p { margin: 0 0 8px; white-space: pre-line; }
+.os-dev-credits { margin: 10px 0 6px; font-family: monospace; font-size: 10px; letter-spacing: .5px; color: #5a6a86; }
+.os-dev-quote { margin: 8px 0 4px; font-style: italic; color: #2f8a2a; }
+.os-dev-tail { font-size: 12px; color: #1b2433; }
+.os-dev-sign { margin-top: 18px; padding: 14px 8px; text-align: center; font-family: monospace, "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji"; font-size: 13px; letter-spacing: .5px; color: #39ff14; background: #0b1a0b; border-radius: 6px; }
+
