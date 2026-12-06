@@ -1,0 +1,75 @@
+// ===== COMMANDS (the codes of cmd.exe) =====
+// The codes of the game live HERE, inside the files. To add a code: add one row to LIST.
+// To remove a code: delete its row. Nothing else needs to change.
+//   code  : what the player types (any letter case works: Hot-Banana = hot-banana)
+//   info  : short note shown next to the code in the file commands.js (My Computer)
+//   lines : text printed in cmd.exe when the code runs
+//   after : runs about 0.7 s later. ctx comes from the app: ctx.sandbox() starts the sandbox zone
+//
+// The file commands.js in My Computer is only a memory: it shows the codes that were typed AND
+// exist in LIST, numbered in the order of the first use. A code that is used again is not added
+// again and never changes its number.
+const Commands = (function () {
+  const KEY = "glitchHunterCmdLog";
+
+  const LIST = [
+    {
+      code: "hot-banana",
+      info: "sandbox zone",
+      lines: ["loading sandbox zone ..."],
+      after: (ctx) => ctx.sandbox()
+    }
+  ];
+
+  let log = [];
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (Array.isArray(s)) log = s.filter((x) => typeof x === "string");
+  } catch (e) {}
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(log));
+    } catch (e) {}
+  }
+
+  function find(text) {
+    const t = String(text).trim().toLowerCase();
+    return LIST.find((e) => e.code.toLowerCase() === t) || null;
+  }
+
+  return {
+    // returns { known, entry, lines }
+    run(text) {
+      const e = find(text);
+      if (!e) {
+        return {
+          known: false,
+          entry: null,
+          lines: ["'" + String(text).trim() + "' is not recognized as an internal or external command."]
+        };
+      }
+      if (log.indexOf(e.code) === -1) {
+        log.push(e.code);
+        save();
+      }
+      return { known: true, entry: e, lines: e.lines || [] };
+    },
+
+    count() {
+      return log.length;
+    },
+
+    // text of the file commands.js (My Computer)
+    fileText() {
+      const rows = [];
+      log.forEach((code, i) => {
+        const e = LIST.find((x) => x.code === code);
+        if (e) rows.push(String(i + 1).padStart(2, " ") + "  " + e.code + (e.info ? "    // " + e.info : ""));
+      });
+      return ["// commands.js", "// the codes you have used, in the order of the first use", ""]
+        .concat(rows.length ? rows : ["// (empty)"])
+        .join("\n");
+    }
+  };
+})();

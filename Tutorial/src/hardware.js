@@ -163,11 +163,28 @@ const Hardware = (function () {
       return parts.gpu[installed.gpu];
     },
 
+    // CPU clock in GHz: +20% while the overclock is ON
+    cpuGhz() {
+      return Hardware.cpu().ghz * boost();
+    },
+
+    // HUD texts: the clock and the damage, both raised while the overclock is ON
+    cpuLabel() {
+      const c = Hardware.cpu();
+      return typeof c.ghz === "number" ? Hardware.cpuGhz().toFixed(1) + " GHz" : c.label;
+    },
+
+    gpuLabel() {
+      const g = Hardware.gpu();
+      return typeof g.power === "number" ? Math.round(g.power * boost()) + "%" : g.label;
+    },
+
     // x1.0 at level 1; +10% per +0.1 GHz of base clock above it
     fireRateMult() {
       const base = parts.cpu[1].ghz;
       const gpuRate = Hardware.gpu().fireMult || 1;
-      return Math.max(0.1, 1 + (Hardware.cpu().ghz - base) * FIRE_PER_GHZ) * gpuRate * boost() * (1 - penalty());
+      // the overclock raises the CPU clock (cpuGhz), so the fire rate follows it (no separate +20% here)
+      return Math.max(0.1, 1 + (Hardware.cpuGhz() - base) * FIRE_PER_GHZ) * gpuRate * (1 - penalty());
     },
 
     // x1.0 at level 1 (1 core); +5% bullet speed per extra core (physical cores)

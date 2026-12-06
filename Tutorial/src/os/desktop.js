@@ -440,7 +440,7 @@ const OS = (function () {
         '<div class="os-locked"><div class="os-lock">ACCESS LOCKED</div><div></div></div>';
       body.querySelector(".os-locked div:last-child").textContent = def.lockedText || "";
     } else {
-      def.open(api, { result: result, fight: startFight });
+      def.open(api, { result: result, fight: startFight, sandbox: startSandboxRun });
     }
 
     winsEl.appendChild(el);
@@ -456,6 +456,16 @@ const OS = (function () {
     closeMenu();
     hideBubble();
     startGalleryFight(bossId);
+  }
+
+  // cmd.exe code "hot-banana": leave the desktop and open the sandbox zone
+  function startSandboxRun() {
+    running = false;
+    desk.classList.add("hidden");
+    closeAllWindows();
+    closeMenu();
+    hideBubble();
+    startSandbox();
   }
 
   // ---------- gamepad ----------

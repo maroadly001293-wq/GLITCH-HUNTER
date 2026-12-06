@@ -3,6 +3,11 @@
 //   open(win) : runs when the player double-taps it (win.open / win.say come from desktop.js)
 (function () {
   const ICONS = {
+    cmd:
+      '<svg viewBox="0 0 40 40"><rect x="3" y="6" width="34" height="28" rx="3" fill="#0b0f0b" stroke="#7b8aa8" stroke-width="2"/>' +
+      '<rect x="3" y="6" width="34" height="6" rx="2" fill="#4a5568"/>' +
+      '<path d="M10 19l5 4-5 4" stroke="#39ff14" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M19 28h9" stroke="#39ff14" stroke-width="2.4" stroke-linecap="round"/></svg>',
     exe:
       '<svg viewBox="0 0 40 40"><rect x="3" y="6" width="34" height="28" rx="3" fill="#dfe7f5" stroke="#1a49b5" stroke-width="2"/>' +
       '<rect x="3" y="6" width="34" height="7" rx="2" fill="#2f6fe0"/>' +
@@ -47,7 +52,9 @@
       "  now: " + gpu.name + " = " + gpu.label,
       "",
       "SPEED BREAKER (overclock)",
-      "  +20% to everything for a while, then Overheat",
+      "  +20% to the CPU clock and the GPU clock for a while, then Overheat",
+      "  the fire rate follows the CPU clock, the GPU clock raises the damage",
+      "  also heals: -1% RAM every 2 seconds while it is on",
       "  needs: an unlocked CPU (K / Black Edition / Ryzen), an overclock board,",
       "  and RAM in identical pairs (2 or 4 of the same stick)",
       "  load (GPU) rises while it is on and falls slowly when it is off;",
@@ -169,6 +176,17 @@
       icon: "js",
       open: (win) =>
         win.open("viewer", { title: "Developers.js - Notepad", kind: "dev", note: DEV_NOTE }, "doc:devs")
+    },
+    { name: "cmd.exe", icon: "cmd", open: (win) => win.open("cmd", {}, "cmd") },
+    {
+      name: "commands.js",
+      icon: "js",
+      open: (win) =>
+        win.open(
+          "viewer",
+          { title: "commands.js - Notepad", kind: "txt", text: Commands.fileText() },
+          "doc:cmds:" + Commands.count()
+        )
     }
   ];
 

@@ -222,3 +222,14 @@
 /* ---- gamepad: in TOUCH mode the ship appears only while a controller is being used ---- */
 .os-touch.os-pad .os-cursor { display: block !important; }
 
+/* c1: cmd.exe */
+.os-cmd { display: flex; flex-direction: column; min-height: 100%; background: #0b0f0b; color: #39ff14; font-family: monospace; font-size: 12px; }
+.os-cmd-out { flex: 1; padding: 8px 10px 2px; min-height: 90px; }
+.os-cmd-line { white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
+.os-cmd-err { color: #ff6b6b; }
+.os-cmd-row { display: flex; align-items: stretch; gap: 6px; padding: 4px 8px 8px; }
+.os-cmd-in { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px; border: 1px solid #159b08; }
+.os-cmd-in span { white-space: nowrap; }
+.os-cmd-in input { flex: 1; min-width: 0; font: inherit; color: #39ff14; background: transparent; border: 0; outline: 0; }
+.os-cmd-go { padding: 6px 10px; display: flex; align-items: center; border: 1px solid #39ff14; font-weight: 700; letter-spacing: 1px; }
+.os-cmd-go.os-hover, .os-cmd-in.os-hover { background: rgba(57,255,20,.2); }

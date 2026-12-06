@@ -9,6 +9,7 @@ const Inventory = (function () {
   const KEY = "glitchHunterBuild";
   let owned = [];
   let ram = [1, 0, 0, 0];
+  let snap = null; // the real build, kept while the sandbox zone is open
 
   function has(type, level) {
     return !!(Hardware.parts[type] && Hardware.parts[type][level]);
@@ -128,6 +129,36 @@ const Inventory = (function () {
       owned.push({ type: "ram", level: ram[i] });
       ram[i] = 0;
       return done("RAM removed");
+    },
+
+    // ---- sandbox zone (src/sandbox.js): free changes that are NEVER saved ----
+    sandboxBegin() {
+      snap = {
+        owned: owned.map((p) => ({ type: p.type, level: p.level })),
+        ram: ram.slice(),
+        installed: Object.assign({}, Hardware.installed)
+      };
+    },
+    sandboxEnd() {
+      if (!snap) return;
+      owned = snap.owned;
+      ram = snap.ram;
+      Object.keys(snap.installed).forEach((t) => Hardware.install(t, snap.installed[t]));
+      snap = null;
+    },
+    // slot: "cpu" | "gpu" | "mobo" | "ram0".."ram3"; level 0 empties a RAM slot. Never calls save().
+    sandboxSet(slot, level) {
+      if (slot.indexOf("ram") === 0) {
+        const i = Number(slot.slice(3));
+        if (i >= 0 && i < 4) ram[i] = level && has("ram", level) ? level : 0;
+        return;
+      }
+      if (!has(slot, level)) return;
+      Hardware.install(slot, level);
+      if (slot === "mobo") {
+        const n = ramSlots();
+        ram = ram.map((l, i) => (i < n ? l : 0));
+      }
     },
 
     load: load

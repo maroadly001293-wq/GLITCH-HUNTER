@@ -131,8 +131,8 @@ const gpuEl = document.getElementById("gpuValue");
 
 // CPU and GPU readouts come from the installed hardware
 function refreshHardwareHud() {
-  cpuEl.textContent = Hardware.cpu().label;
-  gpuEl.textContent = Hardware.gpu().label;
+  cpuEl.textContent = Hardware.cpuLabel();
+  gpuEl.textContent = Hardware.gpuLabel();
   const cpuNameEl = document.getElementById("cpuName");
   if (cpuNameEl) cpuNameEl.textContent = Hardware.cpu().short || "CPU";
   const ramNameEl = document.getElementById("ramName");
@@ -148,9 +148,14 @@ const hintEl = document.querySelector(".hud-hint");
 // by itself over time; at 100% = OVERHEAT (locked until cooled). Times come from Hardware.overclock.
 // Tap the button again to switch it off early. Resets at the start of each run.
 const ocBtn = document.getElementById("ocButton");
+let lastOcOn = false;
 function updateOcButton() {
   if (!ocBtn) return;
   const o = Hardware.oc;
+  if ((o.state === "on") !== lastOcOn) {
+    lastOcOn = o.state === "on";
+    refreshHardwareHud();
+  }
   ocBtn.classList.toggle("oc-on", o.state === "on");
   ocBtn.classList.toggle("oc-hot", o.state === "overheat");
   hud.classList.toggle("oc-active", o.state === "on");
@@ -296,8 +301,8 @@ function burst(x, y) {
   }
 }
 
-function spawnBug() {
-  const tier = pickTier();
+function spawnBug(forceTier) {
+  const tier = forceTier === undefined ? pickTier() : forceTier;
   const t = BUG_TIERS[tier];
   // CAMERA (v0.4): spawn in a ring just outside the view
   const spawnAngle = Math.random() * 6.283;
@@ -472,10 +477,10 @@ function drawGameOver() {
     ctx.fillStyle = "#ffd23f";
     ctx.fillText("DAMAGE " + Math.round(fight.damage) + "%", center.x, center.y + 90);
   } else {
-    ctx.fillText("WAVE " + wave + "  |  KILLS " + kills, center.x, center.y + 60);
+    ctx.fillText((Sandbox.active ? "SANDBOX ZONE" : "WAVE " + wave) + "  |  KILLS " + kills, center.x, center.y + 60);
 
     ctx.fillStyle = "#ffd23f";
-    ctx.fillText("KREPT +" + runKrept + "  (TOTAL " + Wallet.get() + ")", center.x, center.y + 90);
+    ctx.fillText(Sandbox.active ? "NOTHING IS SAVED HERE" : "KREPT +" + runKrept + "  (TOTAL " + Wallet.get() + ")", center.x, center.y + 90);
   }
 
   ctx.fillStyle = "#159b08";
@@ -489,7 +494,8 @@ window.addEventListener("pointerdown", (event) => {
   if (mode !== "gameover") return;
   if (elapsed - overAt < 0.8) return;
   if (event.target && event.target.closest && event.target.closest("button, a")) return;
-  if (fight) startGalleryFight(fight.bossId);
+  if (Sandbox.active) startSandbox();
+  else if (fight) startGalleryFight(fight.bossId);
   else startRun();
 });
 
@@ -1015,6 +1021,11 @@ function fireBullet(angle, weapon) {
 function updateWeapons(dt) {
   Hardware.oc.tick(dt);
   updateOcButton();
+  // overclock heals: -1% RAM every 2 seconds while it is ON
+  if (Hardware.oc.state === "on" && ram > 0) {
+    ram = Math.max(0, ram - 0.5 * dt);
+    setRam();
+  }
   const ship = Loadout.ship();
   const weapon = Loadout.weapon();
 
@@ -1196,6 +1207,7 @@ function startWave(n) {
 }
 
 function waveLabel() {
+  if (typeof Sandbox !== "undefined" && Sandbox.active && wavePhase === "sandbox") return "SANDBOX ZONE";
   if (wavePhase.indexOf("boss_") === 0) {
     return "BOSS FIGHT";
   }
@@ -1354,6 +1366,7 @@ function waveBannerText(n) {
 }
 
 function bankRun() {
+  if (typeof Sandbox !== "undefined" && Sandbox.active) return;
   if (runBanked) return;
   runBanked = true;
   if (runKrept > 0) Wallet.add(runKrept);
@@ -1864,6 +1877,10 @@ function killBoss() {
 
   ram = 0;
   setRam();
+  if (Sandbox.active) {
+    sandboxBossDown(def);
+    return;
+  }
   if (fight) {
     beginGalleryCrumble(boss);
     return;
@@ -1953,6 +1970,95 @@ function finishGalleryFight() {
   const result = fight.result;
   leaveFight();
   OS.showDesktop({ openApp: "gallery", result: result, fromWhite: true });
+}
+
+// ===== SANDBOX ZONE (src/sandbox.js) =====
+// A normal run with the waves switched off (wavePhase "sandbox"): nothing spawns by itself.
+// Nothing is saved (bankRun and the saves are blocked), the real build comes back on leaving.
+function startSandbox() {
+  if (!Sandbox.active) Sandbox.begin();
+  document.getElementById("game").classList.remove("os-active");
+  fight = null;
+  paused = false;
+  pauseScreen.classList.add("hidden");
+  quitButton.textContent = "QUIT TO DESKTOP";
+  quitButton.classList.remove("hidden");
+  menu.classList.add("hidden");
+  cinematic.classList.add("hidden");
+  hud.classList.remove("hidden");
+  player.visible = true;
+  player.x = center.x;
+  player.y = center.y;
+  hitFlash = 0;
+  shockwave = 0;
+  resetRun();
+  refreshHardwareHud();
+  wavePhase = "sandbox";
+  waveSpawning = false;
+  showBanner("SANDBOX ZONE", 2.2, "#00f0ff");
+  statusText.textContent = "SANDBOX ZONE";
+  mode = "game";
+}
+
+function leaveSandbox() {
+  Sandbox.end();
+  paused = false;
+  pauseScreen.classList.add("hidden");
+  quitButton.textContent = QUIT_LABEL_MENU;
+  resetJoystick();
+  resetRun();
+  shockwave = 0;
+  hitFlash = 0;
+  player.visible = false;
+  hud.classList.add("hidden");
+  refreshHardwareHud();
+  statusText.textContent = "SYSTEM ONLINE";
+}
+
+// start a boss fight (same flow as the real one: warning, intro, fight). false = a boss is already here
+function sandboxBoss(id) {
+  const def = BossRegistry.get(id);
+  if (!def || boss || isBossPhase()) return false;
+  pendingBossDef = def;
+  wavePhase = "boss_warning";
+  waveSpawning = false;
+  bossTimer = 0;
+  bossDefeatedWave = 0;
+  showBanner("BOSS IS COMING!!!", BOSS_WARNING_TIME, "#ff003c");
+  statusText.textContent = "DANGER DETECTED";
+  if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+  return true;
+}
+
+// remove every creature and the boss
+function sandboxClear() {
+  bugs = [];
+  enemyBullets = [];
+  bossRings = [];
+  if (boss || isBossPhase()) {
+    boss = null;
+    arena = null;
+    pendingBossDef = null;
+    camReturn = 0.3;
+    wavePhase = "sandbox";
+    waveSpawning = false;
+    statusText.textContent = "SANDBOX ZONE";
+  }
+}
+
+// a boss died inside the sandbox: no reward, no tutorial ending, back to the empty arena
+function sandboxBossDown(def) {
+  enemyBullets = [];
+  bossRings = [];
+  boss = null;
+  arena = null;
+  pendingBossDef = null;
+  camReturn = 0.8;
+  wavePhase = "sandbox";
+  waveSpawning = false;
+  showBanner(def.name + " DEFEATED", 3, "#39ff14");
+  statusText.textContent = "SANDBOX ZONE";
+  lastSec = -1;
 }
 
 // the tutorial is over for good: from now on every launch starts at the terminal
@@ -2295,6 +2401,11 @@ function updateCinematic(dt) {
 }
 
 function returnToMenu() {
+  if (Sandbox.active) {
+    leaveSandbox();
+    OS.showDesktop({ openApp: "computer" });
+    return;
+  }
   if (fight) {
     leaveFight();
     OS.showDesktop({ openApp: "gallery" });
