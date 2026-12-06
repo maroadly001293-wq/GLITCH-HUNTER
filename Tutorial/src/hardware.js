@@ -26,6 +26,11 @@ const Hardware = (function () {
   // Overclock ("speed breaker"): +20% to everything for a while, then Overheat cooldown.
   // Buff time 15s (tier 1) .. 60s (tier 10); cooldown 90s .. 30s. Each PCIe/AGP step the
   // card is newer than the board slot: -10% buff time, +10% cooldown.
+  // Overheat slows the ship and the fire rate, fading as the load drops: full penalty at 100%,
+  // none once it is back in the blue zone (<= 35%).
+  const OVERHEAT_PENALTY = 0.5;
+  const BLUE_END = 35;
+  const REGEN_DELAY = 2; // seconds after switching OC off before the load starts to fall
   const OC = { boost: 0.2, buffMin: 15, buffMax: 60, coolMax: 90, coolMin: 30, gapStep: 0.1 };
 
   // RAM = health only. Total installed RAM raises the overload limit: +20% per doubling
@@ -66,6 +71,8 @@ const Hardware = (function () {
           row.label = row.power + "%"; // the HUD shows the damage
         } else if (key === "ram") {
           row.gb = s.capacityGB;
+          row.tag = s.ddr + " \u00B7 " + p.brand + " " +
+            p.name.replace(/\s*\(.*?\)/g, "").replace(/DDR\d?-\d+\s*/, "").replace(/\s*UDIMM/, "").trim();
           row.label = s.capacityGB + " GB " + s.ddr;
         } else {
           row.ramSlots = s.ramSlots;
@@ -90,6 +97,7 @@ const Hardware = (function () {
   const oc = {
     state: "ready",
     heat: 0,
+    idle: 0,
     active() { return oc.state === "on"; },
     heatRate() { return 100 / Hardware.overclock().buffSec; },     // heat per second while ON
     coolRate() { return 100 / Hardware.overclock().cooldownSec; }, // heat per second while cooling
@@ -100,12 +108,12 @@ const Hardware = (function () {
       return 0;
     },
     start() {
-      if (oc.state !== "ready" || oc.heat >= 100) return false;
+      if (oc.state !== "ready" || oc.heat >= 100 || !Hardware.ocSupport().ok) return false;
       oc.state = "on";
       return true;
     },
     stop() {
-      if (oc.state === "on") oc.state = "ready";
+      if (oc.state === "on") { oc.state = "ready"; oc.idle = REGEN_DELAY; }
     },
     // any ability can call this to heat the device (future abilities)
     addHeat(n) {
@@ -117,12 +125,16 @@ const Hardware = (function () {
         oc.heat = Math.min(100, oc.heat + oc.heatRate() * dt);
         if (oc.heat >= 100) oc.state = "overheat";
       } else {
+        if (oc.state === "ready" && oc.idle > 0) { oc.idle -= dt; return; }
         oc.heat = Math.max(0, oc.heat - oc.coolRate() * dt);
         if (oc.state === "overheat" && oc.heat <= 0) oc.state = "ready";
       }
     },
-    reset() { oc.state = "ready"; oc.heat = 0; }
+    reset() { oc.state = "ready"; oc.heat = 0; oc.idle = 0; }
   };
+  // slowdown while overheated: 0 (normal) .. OVERHEAT_PENALTY (at 100% load)
+  const penalty = () =>
+    oc.state === "overheat" ? OVERHEAT_PENALTY * Math.min(1, Math.max(0, (oc.heat - BLUE_END) / (100 - BLUE_END))) : 0;
   const boost = () => (oc.state === "on" ? 1 + OC.boost : 1);
 
   return {
@@ -155,13 +167,39 @@ const Hardware = (function () {
     fireRateMult() {
       const base = parts.cpu[1].ghz;
       const gpuRate = Hardware.gpu().fireMult || 1;
-      return Math.max(0.1, 1 + (Hardware.cpu().ghz - base) * FIRE_PER_GHZ) * gpuRate * boost();
+      return Math.max(0.1, 1 + (Hardware.cpu().ghz - base) * FIRE_PER_GHZ) * gpuRate * boost() * (1 - penalty());
     },
 
     // x1.0 at level 1 (1 core); +5% bullet speed per extra core (physical cores)
     bulletSpeedMult() {
       const c = Hardware.cpu().cores || 1;
       return (1 + (c - 1) * BULLET_PER_CORE) * boost();
+    },
+
+    // ship speed multiplier (only slowed while overheated)
+    speedMult() {
+      return 1 - penalty();
+    },
+
+    // Overclock needs: unlocked CPU + overclock-capable board + RAM in identical pairs (2 or 4)
+    ocSupport() {
+      const c = Hardware.cpu().part, m = Hardware.mobo().part;
+      if (!c || !m) return { ok: false, reason: "NO DATA" };
+      if (!c.specs.unlocked) return { ok: false, reason: "UNLOCKED CPU" };
+      if (!m.specs.overclock) return { ok: false, reason: "OC BOARD" };
+      const sticks = (typeof Inventory !== "undefined" ? Inventory.ram() : []).filter(Boolean);
+      if (!sticks.length || sticks.length % 2 || sticks.some((l) => l !== sticks[0])) {
+        return { ok: false, reason: "RAM PAIR" };
+      }
+      return { ok: true, reason: "" };
+    },
+
+    // HUD text for the RAM box, e.g. "2x DDR4 · G.SKILL Ripjaws V 16GB"
+    ramLabel(levels) {
+      const st = (levels || []).filter(Boolean);
+      if (!st.length) return "NO RAM";
+      const r = parts.ram[st[0]];
+      return (st.length > 1 ? st.length + "\u00D7 " : "") + ((r && (r.tag || r.label)) || "RAM");
     },
 
     // Overclock numbers for the installed GPU + board

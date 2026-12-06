@@ -244,6 +244,12 @@ h1 span {
 .heat-gauge.hot { filter: drop-shadow(0 0 8px #ff003c); animation: heatPulse 0.6s infinite alternate; }
 @keyframes heatPulse { from { opacity: 1; } to { opacity: 0.55; } }
 
+/* a8: layout */
+.hud #ocButton { bottom: 104px; }
+.heat-gauge { bottom: 152px; }
+.hud #ocButton.oc-locked { color: #7d8ca3; border-color: #3a4a3a; }
+.stat span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow: hidden; line-height: 1.2; min-height: 2.4em; }
+
 .hud-hint {
   position: absolute;
   bottom: 75px;

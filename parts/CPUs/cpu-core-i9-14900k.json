@@ -31,7 +31,8 @@
       "DDR4": 3200
     },
     "maxRamGB": 192,
-    "igpu": "Intel UHD Graphics 770"
+    "igpu": "Intel UHD Graphics 770",
+    "unlocked": true
   },
   "notes": "Base 125W, max turbo power 253W. P-core base 3.2 GHz, E-core base 2.4 GHz, 6.0 GHz = Thermal Velocity Boost.",
   "sources": [

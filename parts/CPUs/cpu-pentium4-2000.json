@@ -18,7 +18,8 @@
     "fsbMTs": 400,
     "tdpW": 52.4,
     "nm": 130,
-    "imc": null
+    "imc": null,
+    "unlocked": false
   },
   "notes": "There is also a Willamette 2.0 GHz (256KB, ~72W). This entry is the Northwood 2.0A.",
   "sources": [

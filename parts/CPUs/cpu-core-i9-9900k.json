@@ -20,7 +20,8 @@
     "imc": [
       "DDR4"
     ],
-    "igpu": "Intel UHD Graphics 630"
+    "igpu": "Intel UHD Graphics 630",
+    "unlocked": true
   },
   "notes": "LGA1151 v2: works only on 300-series boards, not on 100/200-series.",
   "sources": [],

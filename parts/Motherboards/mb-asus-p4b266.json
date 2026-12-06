@@ -20,7 +20,8 @@
     ],
     "pcieGen": null,
     "fsbMTs": 400,
-    "formFactor": "ATX"
+    "formFactor": "ATX",
+    "overclock": true
   },
   "cpuSupport": [
     {
@@ -28,7 +29,7 @@
       "biosUpdate": false
     }
   ],
-  "notes": "The plain ASUS P4B is SDR-only (PC133, 3GB max) and cannot take DDR1, so the DDR variant P4B266 is used. AGP slot accepts 1.5V cards only. Real board has 3 RAM slots.",
+  "notes": "The plain ASUS P4B is SDR-only (PC133, 3GB max) and cannot take DDR1, so the DDR variant P4B266 is used. AGP slot accepts 1.5V cards only. Real board has 3 RAM slots. Has JumperFree (adjustable FSB/multiplier in BIOS).",
   "sources": [
     "https://hexus.net/qabw5",
     "https://hexus.net/qahs"

@@ -18,9 +18,10 @@
     "fsbMTs": 1333,
     "tdpW": 95,
     "nm": 45,
-    "imc": null
+    "imc": null,
+    "unlocked": false
   },
-  "notes": "",
+  "notes": "Locked multiplier (in real life it is overclocked by FSB; the game rule needs an unlocked multiplier).",
   "sources": [],
   "game": {
     "price": null,

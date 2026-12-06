@@ -22,7 +22,8 @@
       "DDR5"
     ],
     "maxRamGB": 192,
-    "igpu": "Radeon Graphics (2 CU)"
+    "igpu": "Radeon Graphics (2 CU)",
+    "unlocked": true
   },
   "notes": "144MB total cache (16MB L2 + 128MB L3). Released 12 Mar 2025.",
   "sources": [

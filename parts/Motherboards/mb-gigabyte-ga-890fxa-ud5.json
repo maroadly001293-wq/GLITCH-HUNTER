@@ -15,7 +15,8 @@
     "ramMaxMTs": 1333,
     "gpuInterface": "PCIe",
     "pcieGen": 2,
-    "formFactor": "ATX"
+    "formFactor": "ATX",
+    "overclock": true
   },
   "cpuSupport": [
     {

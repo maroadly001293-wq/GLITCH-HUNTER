@@ -20,7 +20,8 @@
     "imc": [
       "DDR3"
     ],
-    "igpu": "Intel HD Graphics 3000"
+    "igpu": "Intel HD Graphics 3000",
+    "unlocked": true
   },
   "notes": "",
   "sources": [],

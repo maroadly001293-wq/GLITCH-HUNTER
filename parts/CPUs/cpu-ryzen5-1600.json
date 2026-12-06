@@ -19,7 +19,8 @@
     "nm": 14,
     "imc": [
       "DDR4"
-    ]
+    ],
+    "unlocked": true
   },
   "notes": "Original Zen (not the 1600 AF). Not listed on X570 boards such as the Crosshair VIII Hero.",
   "sources": [],

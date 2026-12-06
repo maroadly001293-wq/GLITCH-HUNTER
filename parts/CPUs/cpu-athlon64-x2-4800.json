@@ -20,7 +20,8 @@
     "nm": 90,
     "imc": [
       "DDR2"
-    ]
+    ],
+    "unlocked": false
   },
   "notes": "The 4800+ name also exists for Socket 939 (Toledo, 110W) and AM2 Brisbane 2.5GHz (65W). This entry is the AM2 Windsor 2.4 GHz, 2x1MB.",
   "sources": [

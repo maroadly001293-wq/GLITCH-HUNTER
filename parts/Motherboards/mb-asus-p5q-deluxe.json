@@ -16,7 +16,8 @@
     "gpuInterface": "PCIe",
     "pcieGen": 2,
     "fsbMTs": 1600,
-    "formFactor": "ATX"
+    "formFactor": "ATX",
+    "overclock": true
   },
   "cpuSupport": [
     {

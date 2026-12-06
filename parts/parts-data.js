@@ -20,7 +20,8 @@ window.PARTS_DATA = [
    "fsbMTs": 400,
    "tdpW": 52.4,
    "nm": 130,
-   "imc": null
+   "imc": null,
+   "unlocked": false
   },
   "notes": "There is also a Willamette 2.0 GHz (256KB, ~72W). This entry is the Northwood 2.0A.",
   "sources": [
@@ -54,7 +55,8 @@ window.PARTS_DATA = [
    "nm": 90,
    "imc": [
     "DDR2"
-   ]
+   ],
+   "unlocked": false
   },
   "notes": "The 4800+ name also exists for Socket 939 (Toledo, 110W) and AM2 Brisbane 2.5GHz (65W). This entry is the AM2 Windsor 2.4 GHz, 2x1MB.",
   "sources": [
@@ -86,9 +88,10 @@ window.PARTS_DATA = [
    "fsbMTs": 1333,
    "tdpW": 95,
    "nm": 45,
-   "imc": null
+   "imc": null,
+   "unlocked": false
   },
-  "notes": "",
+  "notes": "Locked multiplier (in real life it is overclocked by FSB; the game rule needs an unlocked multiplier).",
   "sources": [],
   "game": {
    "price": null,
@@ -118,7 +121,8 @@ window.PARTS_DATA = [
    "nm": 45,
    "imc": [
     "DDR3"
-   ]
+   ],
+   "unlocked": true
   },
   "notes": "",
   "sources": [],
@@ -150,7 +154,8 @@ window.PARTS_DATA = [
    "imc": [
     "DDR3"
    ],
-   "igpu": "Intel HD Graphics 3000"
+   "igpu": "Intel HD Graphics 3000",
+   "unlocked": true
   },
   "notes": "",
   "sources": [],
@@ -181,7 +186,8 @@ window.PARTS_DATA = [
    "nm": 14,
    "imc": [
     "DDR4"
-   ]
+   ],
+   "unlocked": true
   },
   "notes": "Original Zen (not the 1600 AF). Not listed on X570 boards such as the Crosshair VIII Hero.",
   "sources": [],
@@ -213,7 +219,8 @@ window.PARTS_DATA = [
    "imc": [
     "DDR4"
    ],
-   "igpu": "Intel UHD Graphics 630"
+   "igpu": "Intel UHD Graphics 630",
+   "unlocked": true
   },
   "notes": "LGA1151 v2: works only on 300-series boards, not on 100/200-series.",
   "sources": [],
@@ -244,7 +251,8 @@ window.PARTS_DATA = [
    "nm": 7,
    "imc": [
     "DDR4"
-   ]
+   ],
+   "unlocked": true
   },
   "notes": "",
   "sources": [],
@@ -287,7 +295,8 @@ window.PARTS_DATA = [
     "DDR4": 3200
    },
    "maxRamGB": 192,
-   "igpu": "Intel UHD Graphics 770"
+   "igpu": "Intel UHD Graphics 770",
+   "unlocked": true
   },
   "notes": "Base 125W, max turbo power 253W. P-core base 3.2 GHz, E-core base 2.4 GHz, 6.0 GHz = Thermal Velocity Boost.",
   "sources": [
@@ -323,7 +332,8 @@ window.PARTS_DATA = [
     "DDR5"
    ],
    "maxRamGB": 192,
-   "igpu": "Radeon Graphics (2 CU)"
+   "igpu": "Radeon Graphics (2 CU)",
+   "unlocked": true
   },
   "notes": "144MB total cache (16MB L2 + 128MB L3). Released 12 Mar 2025.",
   "sources": [
@@ -689,7 +699,8 @@ window.PARTS_DATA = [
    ],
    "pcieGen": null,
    "fsbMTs": 400,
-   "formFactor": "ATX"
+   "formFactor": "ATX",
+   "overclock": true
   },
   "cpuSupport": [
    {
@@ -697,7 +708,7 @@ window.PARTS_DATA = [
     "biosUpdate": false
    }
   ],
-  "notes": "The plain ASUS P4B is SDR-only (PC133, 3GB max) and cannot take DDR1, so the DDR variant P4B266 is used. AGP slot accepts 1.5V cards only. Real board has 3 RAM slots.",
+  "notes": "The plain ASUS P4B is SDR-only (PC133, 3GB max) and cannot take DDR1, so the DDR variant P4B266 is used. AGP slot accepts 1.5V cards only. Real board has 3 RAM slots. Has JumperFree (adjustable FSB/multiplier in BIOS).",
   "sources": [
    "https://hexus.net/qabw5",
    "https://hexus.net/qahs"
@@ -725,7 +736,8 @@ window.PARTS_DATA = [
    "ramMaxMTs": 800,
    "gpuInterface": "PCIe",
    "pcieGen": 1,
-   "formFactor": "ATX"
+   "formFactor": "ATX",
+   "overclock": true
   },
   "cpuSupport": [
    {
@@ -761,7 +773,8 @@ window.PARTS_DATA = [
    "gpuInterface": "PCIe",
    "pcieGen": 2,
    "fsbMTs": 1600,
-   "formFactor": "ATX"
+   "formFactor": "ATX",
+   "overclock": true
   },
   "cpuSupport": [
    {
@@ -796,7 +809,8 @@ window.PARTS_DATA = [
    "ramMaxMTs": 1333,
    "gpuInterface": "PCIe",
    "pcieGen": 2,
-   "formFactor": "ATX"
+   "formFactor": "ATX",
+   "overclock": true
   },
   "cpuSupport": [
    {
@@ -831,7 +845,8 @@ window.PARTS_DATA = [
    "ramMaxMTs": 1600,
    "gpuInterface": "PCIe",
    "pcieGen": 2,
-   "formFactor": "ATX"
+   "formFactor": "ATX",
+   "overclock": true
   },
   "cpuSupport": [
    {
@@ -866,7 +881,8 @@ window.PARTS_DATA = [
    "ramMaxMTs": 2667,
    "gpuInterface": "PCIe",
    "pcieGen": 3,
-   "formFactor": "ATX"
+   "formFactor": "ATX",
+   "overclock": true
   },
   "cpuSupport": [
    {
@@ -914,7 +930,8 @@ window.PARTS_DATA = [
    "ramMaxMTs": 2666,
    "gpuInterface": "PCIe",
    "pcieGen": 3,
-   "formFactor": "ATX"
+   "formFactor": "ATX",
+   "overclock": true
   },
   "cpuSupport": [
    {
@@ -953,7 +970,8 @@ window.PARTS_DATA = [
    "ramMaxMTs": 2933,
    "gpuInterface": "PCIe",
    "pcieGen": 4,
-   "formFactor": "ATX"
+   "formFactor": "ATX",
+   "overclock": true
   },
   "cpuSupport": [
    {
@@ -996,7 +1014,8 @@ window.PARTS_DATA = [
    "ramMaxMTs": 5600,
    "gpuInterface": "PCIe",
    "pcieGen": 5,
-   "formFactor": "ATX"
+   "formFactor": "ATX",
+   "overclock": true
   },
   "cpuSupport": [
    {
@@ -1039,7 +1058,8 @@ window.PARTS_DATA = [
    "ramMaxMTs": 5600,
    "gpuInterface": "PCIe",
    "pcieGen": 5,
-   "formFactor": "ATX"
+   "formFactor": "ATX",
+   "overclock": true
   },
   "cpuSupport": [
    {

@@ -135,6 +135,10 @@ function refreshHardwareHud() {
   gpuEl.textContent = Hardware.gpu().label;
   const cpuNameEl = document.getElementById("cpuName");
   if (cpuNameEl) cpuNameEl.textContent = Hardware.cpu().short || "CPU";
+  const ramNameEl = document.getElementById("ramName");
+  if (ramNameEl) ramNameEl.textContent = Hardware.ramLabel(Inventory.ram());
+  const gpuNameEl = document.getElementById("gpuName");
+  if (gpuNameEl) gpuNameEl.textContent = Hardware.gpu().short || "GPU";
 }
 refreshHardwareHud();
 const hintEl = document.querySelector(".hud-hint");
@@ -158,10 +162,13 @@ function updateOcButton() {
     gauge.classList.toggle("on", o.state === "on");
     gauge.classList.toggle("hot", o.state === "overheat");
   }
+  const sup = Hardware.ocSupport();
+  ocBtn.classList.toggle("oc-locked", o.state === "ready" && !sup.ok);
   ocBtn.textContent =
-    o.state === "on" ? "OC " + Math.ceil(o.remaining()) + "s  " + Math.round(o.heat) + "\u00B0" :
+    o.state === "on" ? "OC " + Math.ceil(o.remaining()) + "s  " + Math.round(o.heat) + "%" :
     o.state === "overheat" ? "OVERHEAT " + Math.ceil(o.remaining()) + "s" :
-    o.heat >= 1 ? "OVERCLOCK  " + Math.round(o.heat) + "\u00B0" : "OVERCLOCK";
+    !sup.ok ? "LOCKED: " + sup.reason :
+    "OVERCLOCK  " + Math.round(100 - o.heat) + "%";
 }
 if (ocBtn) {
   ocBtn.addEventListener("click", () => {
@@ -2422,7 +2429,7 @@ function update(dt) {
   }
 
   if (mode === "game") {
-    const shipSpeed = freezeTime > 0 ? 0 : Loadout.ship().speed;
+    const shipSpeed = freezeTime > 0 ? 0 : Loadout.ship().speed * Hardware.speedMult();
     player.x += joystickInput.x * shipSpeed * dt;
     player.y += joystickInput.y * shipSpeed * dt;
 
