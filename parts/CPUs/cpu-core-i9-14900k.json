@@ -1,0 +1,45 @@
+{
+  "id": "cpu-core-i9-14900k",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Core i9-14900K",
+  "tier": 9,
+  "year": 2023,
+  "checked": true,
+  "family": "Raptor Lake Refresh",
+  "specs": {
+    "socket": "LGA1700",
+    "cores": 24,
+    "threads": 32,
+    "pCores": 8,
+    "eCores": 16,
+    "baseMHz": 3200,
+    "boostMHz": 6000,
+    "eBaseMHz": 2400,
+    "eBoostMHz": 4400,
+    "l2KB": 32768,
+    "l3MB": 36,
+    "tdpW": 125,
+    "maxPowerW": 253,
+    "nm": 10,
+    "imc": [
+      "DDR5",
+      "DDR4"
+    ],
+    "maxRamMTs": {
+      "DDR5": 5600,
+      "DDR4": 3200
+    },
+    "maxRamGB": 192,
+    "igpu": "Intel UHD Graphics 770"
+  },
+  "notes": "Base 125W, max turbo power 253W. P-core base 3.2 GHz, E-core base 2.4 GHz, 6.0 GHz = Thermal Velocity Boost.",
+  "sources": [
+    "https://www.intel.com/content/www/us/en/products/sku/236773/x/specifications.html"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

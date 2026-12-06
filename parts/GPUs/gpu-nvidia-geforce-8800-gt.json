@@ -1,0 +1,33 @@
+{
+  "id": "gpu-nvidia-geforce-8800-gt",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce 8800 GT",
+  "tier": 4,
+  "year": 2007,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 2,
+    "vramMB": 512,
+    "vramType": "GDDR3",
+    "busBit": 256,
+    "coreMHz": 600,
+    "shaderMHz": 1500,
+    "memMHz": 900,
+    "cores": 112,
+    "nm": 65,
+    "tdpW": 105,
+    "directx": "10.0",
+    "bandwidthGBs": 57.6
+  },
+  "notes": "512MB version (256MB/1GB also exist).",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "balanced",
+    "styleWhy": "bandwidth/core-clock = 0.096 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

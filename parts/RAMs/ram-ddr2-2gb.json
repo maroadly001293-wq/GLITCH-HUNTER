@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr2-2gb",
+  "type": "RAM",
+  "brand": "Kingston",
+  "name": "ValueRAM DDR2-800 2GB",
+  "tier": 2,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR2",
+    "capacityGB": 2,
+    "speedMTs": 800,
+    "cas": "CL6",
+    "voltage": 1.8,
+    "pins": 240
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

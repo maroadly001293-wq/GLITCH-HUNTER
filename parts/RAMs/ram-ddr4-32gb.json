@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr4-32gb",
+  "type": "RAM",
+  "brand": "Samsung",
+  "name": "DDR4-3200 32GB UDIMM",
+  "tier": 7,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR4",
+    "capacityGB": 32,
+    "speedMTs": 3200,
+    "cas": "CL22",
+    "voltage": 1.2,
+    "pins": 288
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr3-8gb",
+  "type": "RAM",
+  "brand": "Corsair",
+  "name": "Vengeance DDR3-1600 8GB",
+  "tier": 4,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR3",
+    "capacityGB": 8,
+    "speedMTs": 1600,
+    "cas": "CL10",
+    "voltage": 1.5,
+    "pins": 240
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

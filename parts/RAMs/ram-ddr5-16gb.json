@@ -1,0 +1,25 @@
+{
+  "id": "ram-ddr5-16gb",
+  "type": "RAM",
+  "brand": "Crucial",
+  "name": "DDR5-5600 16GB (CT16G56C46U5)",
+  "tier": 8,
+  "checked": true,
+  "specs": {
+    "ddr": "DDR5",
+    "capacityGB": 16,
+    "speedMTs": 5600,
+    "cas": "CL46",
+    "voltage": 1.1,
+    "pins": 288
+  },
+  "notes": "",
+  "sources": [
+    "https://www.crucial.com/memory/ddr5/ct64g56c46u5"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

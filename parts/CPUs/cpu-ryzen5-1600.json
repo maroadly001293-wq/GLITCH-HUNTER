@@ -1,0 +1,31 @@
+{
+  "id": "cpu-ryzen5-1600",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Ryzen 5 1600",
+  "tier": 6,
+  "year": 2017,
+  "checked": false,
+  "family": "Zen",
+  "specs": {
+    "socket": "AM4",
+    "cores": 6,
+    "threads": 12,
+    "baseMHz": 3200,
+    "boostMHz": 3600,
+    "l2KB": 3072,
+    "l3MB": 16,
+    "tdpW": 65,
+    "nm": 14,
+    "imc": [
+      "DDR4"
+    ]
+  },
+  "notes": "Original Zen (not the 1600 AF). Not listed on X570 boards such as the Crosshair VIII Hero.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "gpu-ati-rage-128-pro",
+  "type": "GPU",
+  "brand": "ATI",
+  "name": "Rage 128 Pro",
+  "tier": 1,
+  "year": 1999,
+  "checked": true,
+  "specs": {
+    "interface": "AGP",
+    "agpMode": 4,
+    "agpVoltage": [
+      "1.5V"
+    ],
+    "vramMB": 32,
+    "vramType": "SDR",
+    "busBit": 128,
+    "coreMHz": 118,
+    "memMHz": 143,
+    "nm": 250,
+    "directx": "6.0",
+    "bandwidthGBs": 2.3
+  },
+  "notes": "The original Rage 128 (1998) is AGP 2x, so it was replaced by the Pro (AGP 4x) to fit the P4B266's 1.5V-only AGP slot. Clocks vary by board (118-130 MHz).",
+  "sources": [
+    "https://techpowerup.com/gpu-specs/rage-128-pro.c1716"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "balanced",
+    "styleWhy": "bandwidth/core-clock = 0.019 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

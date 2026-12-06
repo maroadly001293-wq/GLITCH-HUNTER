@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr3-4gb",
+  "type": "RAM",
+  "brand": "Kingston",
+  "name": "ValueRAM DDR3-1333 4GB",
+  "tier": 3,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR3",
+    "capacityGB": 4,
+    "speedMTs": 1333,
+    "cas": "CL9",
+    "voltage": 1.5,
+    "pins": 240
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

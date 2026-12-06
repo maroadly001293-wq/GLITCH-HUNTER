@@ -1,0 +1,32 @@
+{
+  "id": "cpu-core-i7-2600k",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Core i7-2600K",
+  "tier": 5,
+  "year": 2011,
+  "checked": false,
+  "family": "Sandy Bridge",
+  "specs": {
+    "socket": "LGA1155",
+    "cores": 4,
+    "threads": 8,
+    "baseMHz": 3400,
+    "boostMHz": 3800,
+    "l2KB": 1024,
+    "l3MB": 8,
+    "tdpW": 95,
+    "nm": 32,
+    "imc": [
+      "DDR3"
+    ],
+    "igpu": "Intel HD Graphics 3000"
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "gpu-nvidia-geforce-gtx-1060-6gb",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce GTX 1060 6GB",
+  "tier": 7,
+  "year": 2016,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 3,
+    "vramMB": 6144,
+    "vramType": "GDDR5",
+    "busBit": 192,
+    "coreMHz": 1506,
+    "boostMHz": 1708,
+    "cores": 1280,
+    "bandwidthGBs": 192,
+    "nm": 16,
+    "tdpW": 120,
+    "directx": "12"
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "balanced",
+    "styleWhy": "bandwidth/core-clock = 0.127 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

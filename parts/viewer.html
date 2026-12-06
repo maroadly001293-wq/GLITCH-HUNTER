@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parts Viewer</title>
+<style>
+:root{--bg:#070b12;--card:#101827;--line:#1f2d44;--fg:#d8e4f5;--dim:#7d8ca3;--ok:#39ff88;--bad:#ff4d6d;--warn:#ffb347}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+h1{font-size:18px;margin:4px 0 10px;color:var(--ok)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}
+.tabs button{flex:0 0 auto;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit}
+.tabs button.on{border-color:var(--ok);color:var(--ok)}
+.part{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.part b{color:#fff}
+.part small{color:var(--dim);display:block;direction:ltr;text-align:left}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;border:1px solid var(--line);color:var(--dim);margin-inline-start:4px}
+.tag.ck{color:var(--ok);border-color:var(--ok)}
+.row{direction:ltr;text-align:left;font-size:13px;color:var(--dim);word-break:break-word}
+select{width:100%;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px;margin:4px 0 8px;font:inherit}
+label{font-size:13px;color:var(--dim)}
+.res{border-radius:10px;padding:10px;margin-top:8px;direction:ltr;text-align:left;font-size:14px}
+.res.ok{border:1px solid var(--ok)} .res.bad{border:1px solid var(--bad)}
+.e{color:var(--bad)} .w{color:var(--warn)}
+footer{margin:18px 0 8px;text-align:center;color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+<h1>PARTS DATABASE</h1>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+<footer>Made by Pablo with love MP001293 ✌</footer>
+<script src="parts-data.js"></script>
+<script src="parts-api.js"></script>
+<script>
+var TABS = ['Build', 'RAM', 'CPU', 'GPU', 'Motherboard'];
+var cur = 'Build';
+var tabs = document.getElementById('tabs'), view = document.getElementById('view');
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+function line(p){
+  var s = p.specs, t = p.type;
+  if (t==='RAM') return s.ddr+' · '+s.capacityGB+'GB · '+s.speedMTs+' MT/s · '+s.cas+' · '+s.voltage+'V';
+  if (t==='CPU') return s.socket+' · '+s.cores+'C/'+s.threads+'T · '+s.baseMHz+(s.boostMHz?'→'+s.boostMHz:'')+' MHz · '+s.tdpW+'W · '+p.family;
+  if (t==='GPU') return s.interface+(s.agpMode?' '+s.agpMode+'x':' '+s.pcieGen+'.0')+' · '+(s.vramMB>=1024?s.vramMB/1024+'GB':s.vramMB+'MB')+' '+s.vramType+' '+s.busBit+'-bit'+(s.tdpW?' · '+s.tdpW+'W':'');
+  return s.chipset+' · '+s.socket+' · '+s.ramSlots+'×'+s.ramType+' (max '+s.maxRamGB+'GB) · '+s.gpuInterface+(s.pcieGen?' PCIe '+s.pcieGen+'.0':' AGP '+s.agpMode+'x');
+}
+function card(p){
+  return '<div class="part"><b>'+esc(p.brand+' '+p.name)+'</b>'+
+    '<span class="tag">T'+p.tier+'</span>'+(p.year?'<span class="tag">'+p.year+'</span>':'')+
+    '<span class="tag '+(p.checked?'ck':'')+'">'+(p.checked?'verified':'to verify')+'</span>'+
+    '<div class="row">'+esc(line(p))+'</div>'+(p.notes?'<small>'+esc(p.notes)+'</small>':'')+'</div>';
+}
+function opts(type, withNone){
+  var h = withNone?'<option value="">—</option>':'';
+  PartsDB.byType(type).forEach(function(p){h+='<option value="'+p.id+'">'+esc(p.brand+' '+p.name)+'</option>';});
+  return h;
+}
+function drawBuild(){
+  view.innerHTML =
+   '<label>Motherboard</label><select id="mb">'+opts('Motherboard',true)+'</select>'+
+   '<label>CPU</label><select id="cpu">'+opts('CPU',true)+'</select>'+
+   '<label>RAM</label><select id="ram">'+opts('RAM',true)+'</select>'+
+   '<label>RAM count</label><select id="cnt"><option>1</option><option>2</option><option>3</option><option>4</option></select>'+
+   '<label>GPU</label><select id="gpu">'+opts('GPU',true)+'</select>'+
+   '<div id="res"></div>';
+  ['mb','cpu','ram','cnt','gpu'].forEach(function(id){document.getElementById(id).onchange=check;});
+}
+function check(){
+  var g=function(id){return document.getElementById(id).value;};
+  var n=+g('cnt'), rams=[]; if(g('ram')) for(var i=0;i<n;i++) rams.push(g('ram'));
+  var r = PartsDB.checkBuild({motherboard:g('mb')||null, cpu:g('cpu')||null, rams:rams, gpu:g('gpu')||null});
+  var h='<div class="res '+(r.ok?'ok':'bad')+'"><b>'+(r.ok?'✔ Compatible':'✖ Not compatible')+'</b>';
+  r.errors.forEach(function(e){h+='<div class="e">✖ '+esc(e)+'</div>';});
+  r.warnings.forEach(function(w){h+='<div class="w">⚠ '+esc(w)+'</div>';});
+  document.getElementById('res').innerHTML=h+'</div>';
+}
+function draw(){
+  tabs.innerHTML = TABS.map(function(t){return '<button class="'+(t===cur?'on':'')+'" data-t="'+t+'">'+t+'</button>';}).join('');
+  [].forEach.call(tabs.children,function(b){b.onclick=function(){cur=b.dataset.t;draw();};});
+  if(cur==='Build') drawBuild(); else view.innerHTML = PartsDB.byType(cur).map(card).join('');
+}
+draw();
+</script>
+</body>
+</html>

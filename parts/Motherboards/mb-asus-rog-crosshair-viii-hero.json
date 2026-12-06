@@ -1,0 +1,43 @@
+{
+  "id": "mb-asus-rog-crosshair-viii-hero",
+  "type": "Motherboard",
+  "brand": "ASUS",
+  "name": "ROG Crosshair VIII Hero",
+  "tier": 8,
+  "year": 2019,
+  "checked": true,
+  "specs": {
+    "chipset": "AMD X570",
+    "socket": "AM4",
+    "ramType": "DDR4",
+    "ramSlots": 4,
+    "maxRamGB": 128,
+    "ramMaxMTs": 2933,
+    "gpuInterface": "PCIe",
+    "pcieGen": 4,
+    "formFactor": "ATX"
+  },
+  "cpuSupport": [
+    {
+      "family": "Zen+",
+      "biosUpdate": false
+    },
+    {
+      "family": "Zen 2",
+      "biosUpdate": false
+    },
+    {
+      "family": "Zen 3",
+      "biosUpdate": false
+    }
+  ],
+  "notes": "ASUS lists Ryzen 2000/3000/5000 only: the original Ryzen 1000 (Zen) is NOT supported. PCIe 4.0 needs Ryzen 3000 or newer.",
+  "sources": [
+    "https://rog.asus.com/motherboards/rog-crosshair/rog-crosshair-viii-hero-model/spec"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

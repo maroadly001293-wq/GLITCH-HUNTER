@@ -1,0 +1,25 @@
+{
+  "id": "ram-ddr5-64gb",
+  "type": "RAM",
+  "brand": "Crucial",
+  "name": "DDR5-5600 64GB (CT64G56C46U5)",
+  "tier": 10,
+  "checked": true,
+  "specs": {
+    "ddr": "DDR5",
+    "capacityGB": 64,
+    "speedMTs": 5600,
+    "cas": "CL46",
+    "voltage": 1.1,
+    "pins": 288
+  },
+  "notes": "Single 64GB module, confirmed on Crucial/retailer pages.",
+  "sources": [
+    "https://www.crucial.com/memory/ddr5/ct64g56c46u5"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

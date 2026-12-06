@@ -1,0 +1,48 @@
+{
+  "id": "mb-msi-b350-tomahawk",
+  "type": "Motherboard",
+  "brand": "MSI",
+  "name": "B350 TOMAHAWK",
+  "tier": 6,
+  "year": 2017,
+  "checked": true,
+  "specs": {
+    "chipset": "AMD B350",
+    "socket": "AM4",
+    "ramType": "DDR4",
+    "ramSlots": 4,
+    "maxRamGB": 64,
+    "ramMaxMTs": 2667,
+    "gpuInterface": "PCIe",
+    "pcieGen": 3,
+    "formFactor": "ATX"
+  },
+  "cpuSupport": [
+    {
+      "family": "Zen",
+      "biosUpdate": false
+    },
+    {
+      "family": "Zen+",
+      "biosUpdate": false
+    },
+    {
+      "family": "Zen 2",
+      "biosUpdate": false
+    },
+    {
+      "family": "Zen 3",
+      "biosUpdate": true
+    }
+  ],
+  "notes": "Ryzen 5000 needs a newer BIOS (7A34v1Q2). MSI lists 64GB (128GB on a newer BIOS).",
+  "sources": [
+    "https://us.msi.com/Motherboard/B350-TOMAHAWK/Specification",
+    "https://www.guru3d.com/news-story/msi-300-series-mainboards-get-amd-ryzen-5000-bios-support.html"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

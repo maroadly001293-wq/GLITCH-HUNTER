@@ -1,0 +1,36 @@
+{
+  "id": "gpu-nvidia-geforce2-mx400",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce2 MX 400",
+  "tier": 2,
+  "year": 2001,
+  "checked": true,
+  "specs": {
+    "interface": "AGP",
+    "agpMode": 4,
+    "agpVoltage": [
+      "1.5V"
+    ],
+    "vramMB": 32,
+    "vramType": "SDR",
+    "busBit": 128,
+    "coreMHz": 200,
+    "memMHz": 166,
+    "nm": 180,
+    "directx": "7.0",
+    "tdpW": 20,
+    "bandwidthGBs": 2.656
+  },
+  "notes": "32MB SDR 128-bit version (a 64MB variant exists).",
+  "sources": [
+    "https://techpowerup.com/gpudb/790/geforce2-mx-400"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "assault",
+    "styleWhy": "bandwidth/core-clock = 0.013 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

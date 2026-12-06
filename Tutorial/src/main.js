@@ -133,9 +133,47 @@ const gpuEl = document.getElementById("gpuValue");
 function refreshHardwareHud() {
   cpuEl.textContent = Hardware.cpu().label;
   gpuEl.textContent = Hardware.gpu().label;
+  const cpuNameEl = document.getElementById("cpuName");
+  if (cpuNameEl) cpuNameEl.textContent = Hardware.cpu().short || "CPU";
 }
 refreshHardwareHud();
 const hintEl = document.querySelector(".hud-hint");
+
+// ===== OVERCLOCK ("speed breaker") + DEVICE HEAT =====
+// +20% to fire rate, damage, bullet speed and endurance while ON. Heat rises while ON and falls
+// by itself over time; at 100% = OVERHEAT (locked until cooled). Times come from Hardware.overclock.
+// Tap the button again to switch it off early. Resets at the start of each run.
+const ocBtn = document.getElementById("ocButton");
+function updateOcButton() {
+  if (!ocBtn) return;
+  const o = Hardware.oc;
+  ocBtn.classList.toggle("oc-on", o.state === "on");
+  ocBtn.classList.toggle("oc-hot", o.state === "overheat");
+  hud.classList.toggle("oc-active", o.state === "on");
+  ocBtn.style.setProperty("--heat", Math.round(o.heat) + "%");
+  const needle = document.getElementById("heatNeedle");
+  if (needle) needle.style.transform = "rotate(" + (-135 + o.heat * 2.7) + "deg)";
+  const gauge = document.getElementById("heatGauge");
+  if (gauge) {
+    gauge.classList.toggle("on", o.state === "on");
+    gauge.classList.toggle("hot", o.state === "overheat");
+  }
+  ocBtn.textContent =
+    o.state === "on" ? "OC " + Math.ceil(o.remaining()) + "s  " + Math.round(o.heat) + "\u00B0" :
+    o.state === "overheat" ? "OVERHEAT " + Math.ceil(o.remaining()) + "s" :
+    o.heat >= 1 ? "OVERCLOCK  " + Math.round(o.heat) + "\u00B0" : "OVERCLOCK";
+}
+if (ocBtn) {
+  ocBtn.addEventListener("click", () => {
+    if (mode !== "game" || paused) return;
+    if (Hardware.oc.state === "on") {
+      Hardware.oc.stop();
+    } else if (Hardware.oc.start()) {
+      if (navigator.vibrate) navigator.vibrate([40, 30, 40]);
+    }
+    updateOcButton();
+  });
+}
 
 let bugs = [];
 let sparks = [];
@@ -160,6 +198,8 @@ function tickHint() {
 }
 
 function resetRun() {
+  Hardware.oc.reset();
+  updateOcButton();
   bugs = [];
   sparks = [];
   bullets = [];
@@ -226,7 +266,7 @@ function gameOver() {
 function hurt(amount) {
   if (mode !== "game") return;
   const ramBefore = ram;
-  ram = Math.min(100, ram + amount);
+  ram = Math.min(100, ram + amount / Hardware.enduranceMult(Inventory.ram()));
   if (fight) fight.damage += ram - ramBefore;
   hitFlash = 0.15;
   setRam();
@@ -952,8 +992,8 @@ function fireBullet(angle, weapon) {
     y: y,
     px: x,
     py: y,
-    vx: Math.cos(angle) * weapon.speed,
-    vy: Math.sin(angle) * weapon.speed,
+    vx: Math.cos(angle) * (weapon.speed * Hardware.bulletSpeedMult()),
+    vy: Math.sin(angle) * (weapon.speed * Hardware.bulletSpeedMult()),
     angle: angle,
     life: weapon.life,
     dmg: weapon.damage * Hardware.damageMult(),
@@ -966,6 +1006,8 @@ function fireBullet(angle, weapon) {
 }
 
 function updateWeapons(dt) {
+  Hardware.oc.tick(dt);
+  updateOcButton();
   const ship = Loadout.ship();
   const weapon = Loadout.weapon();
 

@@ -1,0 +1,41 @@
+{
+  "id": "mb-asus-p4b266",
+  "type": "Motherboard",
+  "brand": "ASUS",
+  "name": "P4B266",
+  "tier": 1,
+  "year": 2001,
+  "checked": true,
+  "specs": {
+    "chipset": "Intel 845D + ICH2",
+    "socket": "Socket 478",
+    "ramType": "DDR1",
+    "ramSlots": 3,
+    "maxRamGB": 2,
+    "ramMaxMTs": 266,
+    "gpuInterface": "AGP",
+    "agpMode": 4,
+    "agpVoltage": [
+      "1.5V"
+    ],
+    "pcieGen": null,
+    "fsbMTs": 400,
+    "formFactor": "ATX"
+  },
+  "cpuSupport": [
+    {
+      "family": "Pentium 4 Northwood",
+      "biosUpdate": false
+    }
+  ],
+  "notes": "The plain ASUS P4B is SDR-only (PC133, 3GB max) and cannot take DDR1, so the DDR variant P4B266 is used. AGP slot accepts 1.5V cards only. Real board has 3 RAM slots.",
+  "sources": [
+    "https://hexus.net/qabw5",
+    "https://hexus.net/qahs"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr1-1gb",
+  "type": "RAM",
+  "brand": "Kingston",
+  "name": "ValueRAM DDR-266 1GB",
+  "tier": 1,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR1",
+    "capacityGB": 1,
+    "speedMTs": 266,
+    "cas": "CL2.5",
+    "voltage": 2.5,
+    "pins": 184
+  },
+  "notes": "PC2100 module; matches the DDR266 limit of the ASUS P4B266.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

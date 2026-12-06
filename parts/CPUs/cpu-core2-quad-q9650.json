@@ -1,0 +1,30 @@
+{
+  "id": "cpu-core2-quad-q9650",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Core 2 Quad Q9650",
+  "tier": 3,
+  "year": 2008,
+  "checked": false,
+  "family": "Core 2 Yorkfield",
+  "specs": {
+    "socket": "LGA775",
+    "cores": 4,
+    "threads": 4,
+    "baseMHz": 3000,
+    "boostMHz": null,
+    "l2KB": 12288,
+    "l3MB": 0,
+    "fsbMTs": 1333,
+    "tdpW": 95,
+    "nm": 45,
+    "imc": null
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

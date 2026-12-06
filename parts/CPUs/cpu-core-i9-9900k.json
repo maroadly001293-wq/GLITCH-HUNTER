@@ -1,0 +1,32 @@
+{
+  "id": "cpu-core-i9-9900k",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Core i9-9900K",
+  "tier": 7,
+  "year": 2018,
+  "checked": false,
+  "family": "Coffee Lake Refresh",
+  "specs": {
+    "socket": "LGA1151",
+    "cores": 8,
+    "threads": 16,
+    "baseMHz": 3600,
+    "boostMHz": 5000,
+    "l2KB": 2048,
+    "l3MB": 16,
+    "tdpW": 95,
+    "nm": 14,
+    "imc": [
+      "DDR4"
+    ],
+    "igpu": "Intel UHD Graphics 630"
+  },
+  "notes": "LGA1151 v2: works only on 300-series boards, not on 100/200-series.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

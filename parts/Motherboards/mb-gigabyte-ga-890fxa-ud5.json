@@ -1,0 +1,35 @@
+{
+  "id": "mb-gigabyte-ga-890fxa-ud5",
+  "type": "Motherboard",
+  "brand": "GIGABYTE",
+  "name": "GA-890FXA-UD5",
+  "tier": 4,
+  "year": 2010,
+  "checked": true,
+  "specs": {
+    "chipset": "AMD 890FX + SB850",
+    "socket": "AM3",
+    "ramType": "DDR3",
+    "ramSlots": 4,
+    "maxRamGB": 16,
+    "ramMaxMTs": 1333,
+    "gpuInterface": "PCIe",
+    "pcieGen": 2,
+    "formFactor": "ATX"
+  },
+  "cpuSupport": [
+    {
+      "family": "Phenom II Thuban",
+      "biosUpdate": false
+    }
+  ],
+  "notes": "Board revisions 2.0/2.1/3.0/3.1 exist; 125-140W CPUs supported. DDR3-2000 is overclock speed.",
+  "sources": [
+    "https://www.gigabyte.com/Motherboard/GA-890FXA-UD5-rev-30/sp"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

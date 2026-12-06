@@ -1,0 +1,39 @@
+{
+  "id": "mb-msi-mpg-z390-gaming-pro-carbon",
+  "type": "Motherboard",
+  "brand": "MSI",
+  "name": "MPG Z390 GAMING PRO CARBON",
+  "tier": 7,
+  "year": 2018,
+  "checked": true,
+  "specs": {
+    "chipset": "Intel Z390",
+    "socket": "LGA1151",
+    "ramType": "DDR4",
+    "ramSlots": 4,
+    "maxRamGB": 128,
+    "ramMaxMTs": 2666,
+    "gpuInterface": "PCIe",
+    "pcieGen": 3,
+    "formFactor": "ATX"
+  },
+  "cpuSupport": [
+    {
+      "family": "Coffee Lake",
+      "biosUpdate": false
+    },
+    {
+      "family": "Coffee Lake Refresh",
+      "biosUpdate": false
+    }
+  ],
+  "notes": "Launch spec said 64GB; MSI's current page says 128GB. 9th/8th gen only.",
+  "sources": [
+    "https://www.msi.com/Motherboard/mpg-z390-gaming-pro-carbon/Specification"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "cpu-athlon64-x2-4800",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Athlon 64 X2 4800+ (Windsor, AM2)",
+  "tier": 2,
+  "year": 2006,
+  "checked": true,
+  "family": "Athlon 64 X2 Windsor",
+  "specs": {
+    "socket": "AM2",
+    "cores": 2,
+    "threads": 2,
+    "baseMHz": 2400,
+    "boostMHz": null,
+    "l2KB": 2048,
+    "l3MB": 0,
+    "htMTs": 2000,
+    "tdpW": 89,
+    "nm": 90,
+    "imc": [
+      "DDR2"
+    ]
+  },
+  "notes": "The 4800+ name also exists for Socket 939 (Toledo, 110W) and AM2 Brisbane 2.5GHz (65W). This entry is the AM2 Windsor 2.4 GHz, 2x1MB.",
+  "sources": [
+    "https://www.tomshardware.com/reviews/can-amds-65-nm-core-fight-back,1455-6.html"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

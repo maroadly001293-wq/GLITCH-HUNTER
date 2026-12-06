@@ -225,6 +225,25 @@ h1 span {
   font-size: 14px;
 }
 
+/* a6: hardware HUD */
+.stat { flex: 1 1 0; min-width: 0; }
+.stat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud #ocButton { position: absolute; bottom: 78px; left: 20px; pointer-events: auto; }
+.hud #ocButton { background: linear-gradient(90deg, rgba(255,110,0,0.5) var(--heat, 0%), transparent var(--heat, 0%)); }
+.hud #ocButton.oc-on { border-color: #ff9d00; color: #ff9d00; box-shadow: 0 0 12px #ff9d00; }
+.hud #ocButton.oc-hot { border-color: #ff003c; color: #ff003c; opacity: 0.8; }
+.hud.oc-active .stat { border-color: #ff9d00; }
+.hud.oc-active .stat strong { color: #ff9d00; }
+
+/* a7: heat gauge */
+.hud #ocButton { background: transparent; }
+.heat-gauge { position: absolute; left: 20px; bottom: 126px; width: 84px; height: 84px; pointer-events: none; }
+.heat-gauge svg { width: 100%; height: 100%; display: block; }
+.heat-gauge #heatNeedle { transform-box: view-box; transform-origin: 50px 50px; transform: rotate(-135deg); transition: transform 0.25s linear; }
+.heat-gauge.on { filter: drop-shadow(0 0 6px #ff9d00); }
+.heat-gauge.hot { filter: drop-shadow(0 0 8px #ff003c); animation: heatPulse 0.6s infinite alternate; }
+@keyframes heatPulse { from { opacity: 1; } to { opacity: 0.55; } }
+
 .hud-hint {
   position: absolute;
   bottom: 75px;

@@ -1,0 +1,36 @@
+{
+  "id": "cpu-ryzen9-9950x3d",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Ryzen 9 9950X3D",
+  "tier": 10,
+  "year": 2025,
+  "checked": true,
+  "family": "Zen 5",
+  "specs": {
+    "socket": "AM5",
+    "cores": 16,
+    "threads": 32,
+    "baseMHz": 4300,
+    "boostMHz": 5700,
+    "l2KB": 16384,
+    "l3MB": 128,
+    "tdpW": 170,
+    "maxPowerW": 230,
+    "nm": 4,
+    "imc": [
+      "DDR5"
+    ],
+    "maxRamGB": 192,
+    "igpu": "Radeon Graphics (2 CU)"
+  },
+  "notes": "144MB total cache (16MB L2 + 128MB L3). Released 12 Mar 2025.",
+  "sources": [
+    "https://www.tomshardware.com/pc-components/cpus/amd-ryzen-9-9950x3d-review"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

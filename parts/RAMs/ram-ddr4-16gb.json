@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr4-16gb",
+  "type": "RAM",
+  "brand": "G.SKILL",
+  "name": "Ripjaws V DDR4-3200 16GB",
+  "tier": 6,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR4",
+    "capacityGB": 16,
+    "speedMTs": 3200,
+    "cas": "CL16",
+    "voltage": 1.35,
+    "pins": 288
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

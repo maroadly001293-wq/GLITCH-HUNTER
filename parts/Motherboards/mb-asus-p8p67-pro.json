@@ -1,0 +1,35 @@
+{
+  "id": "mb-asus-p8p67-pro",
+  "type": "Motherboard",
+  "brand": "ASUS",
+  "name": "P8P67 PRO",
+  "tier": 5,
+  "year": 2011,
+  "checked": true,
+  "specs": {
+    "chipset": "Intel P67",
+    "socket": "LGA1155",
+    "ramType": "DDR3",
+    "ramSlots": 4,
+    "maxRamGB": 32,
+    "ramMaxMTs": 1600,
+    "gpuInterface": "PCIe",
+    "pcieGen": 2,
+    "formFactor": "ATX"
+  },
+  "cpuSupport": [
+    {
+      "family": "Sandy Bridge",
+      "biosUpdate": false
+    }
+  ],
+  "notes": "Max 32GB needs 8GB modules. Official 1066-1600; up to 2200 is overclock.",
+  "sources": [
+    "https://techpowerup.com/review/asus-p8p67-pro"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

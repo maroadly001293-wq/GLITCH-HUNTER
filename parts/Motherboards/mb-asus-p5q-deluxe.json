@@ -1,0 +1,36 @@
+{
+  "id": "mb-asus-p5q-deluxe",
+  "type": "Motherboard",
+  "brand": "ASUS",
+  "name": "P5Q Deluxe",
+  "tier": 3,
+  "year": 2008,
+  "checked": true,
+  "specs": {
+    "chipset": "Intel P45 + ICH10R",
+    "socket": "LGA775",
+    "ramType": "DDR2",
+    "ramSlots": 4,
+    "maxRamGB": 16,
+    "ramMaxMTs": 1200,
+    "gpuInterface": "PCIe",
+    "pcieGen": 2,
+    "fsbMTs": 1600,
+    "formFactor": "ATX"
+  },
+  "cpuSupport": [
+    {
+      "family": "Core 2 Yorkfield",
+      "biosUpdate": false
+    }
+  ],
+  "notes": "DDR2-1200 is overclocked speed; 1066/800/667 are official.",
+  "sources": [
+    "https://www.manualsdir.com/manuals/299651/asus-p5q-deluxe.html?page=12"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

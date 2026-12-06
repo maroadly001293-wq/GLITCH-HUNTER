@@ -1,0 +1,43 @@
+{
+  "id": "mb-msi-mag-z790-tomahawk-wifi",
+  "type": "Motherboard",
+  "brand": "MSI",
+  "name": "MAG Z790 TOMAHAWK WIFI (DDR5)",
+  "tier": 9,
+  "year": 2022,
+  "checked": true,
+  "specs": {
+    "chipset": "Intel Z790",
+    "socket": "LGA1700",
+    "ramType": "DDR5",
+    "ramSlots": 4,
+    "maxRamGB": 192,
+    "ramMaxMTs": 5600,
+    "gpuInterface": "PCIe",
+    "pcieGen": 5,
+    "formFactor": "ATX"
+  },
+  "cpuSupport": [
+    {
+      "family": "Alder Lake",
+      "biosUpdate": false
+    },
+    {
+      "family": "Raptor Lake",
+      "biosUpdate": false
+    },
+    {
+      "family": "Raptor Lake Refresh",
+      "biosUpdate": false
+    }
+  ],
+  "notes": "MSI's official name is MAG Z790 TOMAHAWK WIFI (a separate DDR4 version exists). Launch spec 128GB, now 192GB. 7200+ MT/s is overclock.",
+  "sources": [
+    "https://us.msi.com/Motherboard/MAG-Z790-TOMAHAWK-WIFI/Specification"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

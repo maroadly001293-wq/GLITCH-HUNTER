@@ -1,0 +1,32 @@
+{
+  "id": "cpu-phenom2-x6-1100t",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Phenom II X6 1100T Black Edition",
+  "tier": 4,
+  "year": 2010,
+  "checked": false,
+  "family": "Phenom II Thuban",
+  "specs": {
+    "socket": "AM3",
+    "cores": 6,
+    "threads": 6,
+    "baseMHz": 3300,
+    "boostMHz": 3700,
+    "l2KB": 3072,
+    "l3MB": 6,
+    "htMTs": 4000,
+    "tdpW": 125,
+    "nm": 45,
+    "imc": [
+      "DDR3"
+    ]
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

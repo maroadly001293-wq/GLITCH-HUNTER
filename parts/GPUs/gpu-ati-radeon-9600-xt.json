@@ -1,0 +1,36 @@
+{
+  "id": "gpu-ati-radeon-9600-xt",
+  "type": "GPU",
+  "brand": "ATI",
+  "name": "Radeon 9600 XT",
+  "tier": 3,
+  "year": 2003,
+  "checked": true,
+  "specs": {
+    "interface": "AGP",
+    "agpMode": 8,
+    "agpVoltage": [
+      "1.5V",
+      "0.8V"
+    ],
+    "vramMB": 128,
+    "vramType": "DDR",
+    "busBit": 128,
+    "coreMHz": 500,
+    "memMHz": 300,
+    "bandwidthGBs": 9.6,
+    "nm": 130,
+    "directx": "9.0"
+  },
+  "notes": "",
+  "sources": [
+    "https://techpowerup.com/gpudb/30/radeon-9600-xt"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "assault",
+    "styleWhy": "bandwidth/core-clock = 0.019 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "cpu-ryzen9-5950x",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Ryzen 9 5950X",
+  "tier": 8,
+  "year": 2020,
+  "checked": false,
+  "family": "Zen 3",
+  "specs": {
+    "socket": "AM4",
+    "cores": 16,
+    "threads": 32,
+    "baseMHz": 3400,
+    "boostMHz": 4900,
+    "l2KB": 8192,
+    "l3MB": 64,
+    "tdpW": 105,
+    "nm": 7,
+    "imc": [
+      "DDR4"
+    ]
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

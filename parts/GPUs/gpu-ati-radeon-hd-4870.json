@@ -1,0 +1,32 @@
+{
+  "id": "gpu-ati-radeon-hd-4870",
+  "type": "GPU",
+  "brand": "AMD",
+  "name": "Radeon HD 4870",
+  "tier": 5,
+  "year": 2008,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 2,
+    "vramMB": 512,
+    "vramType": "GDDR5",
+    "busBit": 256,
+    "coreMHz": 750,
+    "memMHz": 900,
+    "cores": 800,
+    "bandwidthGBs": 115.2,
+    "nm": 55,
+    "tdpW": 160,
+    "directx": "10.1"
+  },
+  "notes": "512MB version (1GB also exists).",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "balanced",
+    "styleWhy": "bandwidth/core-clock = 0.154 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

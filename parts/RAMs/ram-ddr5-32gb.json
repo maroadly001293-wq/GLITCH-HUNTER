@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr5-32gb",
+  "type": "RAM",
+  "brand": "Crucial",
+  "name": "DDR5-5600 32GB (CT32G56C46U5)",
+  "tier": 9,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR5",
+    "capacityGB": 32,
+    "speedMTs": 5600,
+    "cas": "CL46",
+    "voltage": 1.1,
+    "pins": 288
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

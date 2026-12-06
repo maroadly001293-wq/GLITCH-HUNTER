@@ -1,0 +1,35 @@
+{
+  "id": "mb-asus-m2n-e",
+  "type": "Motherboard",
+  "brand": "ASUS",
+  "name": "M2N-E",
+  "tier": 2,
+  "year": 2006,
+  "checked": true,
+  "specs": {
+    "chipset": "NVIDIA nForce 570 Ultra",
+    "socket": "AM2",
+    "ramType": "DDR2",
+    "ramSlots": 4,
+    "maxRamGB": 8,
+    "ramMaxMTs": 800,
+    "gpuInterface": "PCIe",
+    "pcieGen": 1,
+    "formFactor": "ATX"
+  },
+  "cpuSupport": [
+    {
+      "family": "Athlon 64 X2 Windsor",
+      "biosUpdate": false
+    }
+  ],
+  "notes": "Only the Socket AM2 versions of the Athlon 64 X2 fit.",
+  "sources": [
+    "https://www.manualsdir.com/manuals/296749/asus-m2ne-m2n-e.html?page=11"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

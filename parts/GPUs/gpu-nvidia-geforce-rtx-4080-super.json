@@ -1,0 +1,32 @@
+{
+  "id": "gpu-nvidia-geforce-rtx-4080-super",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce RTX 4080 SUPER",
+  "tier": 9,
+  "year": 2024,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 4,
+    "vramMB": 16384,
+    "vramType": "GDDR6X",
+    "busBit": 256,
+    "coreMHz": 2295,
+    "boostMHz": 2550,
+    "cores": 10240,
+    "bandwidthGBs": 736,
+    "nm": 4,
+    "tdpW": 320,
+    "directx": "12 Ultimate"
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "marksman",
+    "styleWhy": "bandwidth/core-clock = 0.321 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

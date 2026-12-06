@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr4-8gb",
+  "type": "RAM",
+  "brand": "Corsair",
+  "name": "Vengeance LPX DDR4-2666 8GB",
+  "tier": 5,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR4",
+    "capacityGB": 8,
+    "speedMTs": 2666,
+    "cas": "CL16",
+    "voltage": 1.2,
+    "pins": 288
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

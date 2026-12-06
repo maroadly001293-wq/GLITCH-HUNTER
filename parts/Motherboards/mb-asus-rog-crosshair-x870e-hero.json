@@ -1,0 +1,40 @@
+{
+  "id": "mb-asus-rog-crosshair-x870e-hero",
+  "type": "Motherboard",
+  "brand": "ASUS",
+  "name": "ROG Crosshair X870E Hero",
+  "tier": 10,
+  "year": 2024,
+  "checked": true,
+  "specs": {
+    "chipset": "AMD X870E",
+    "socket": "AM5",
+    "ramType": "DDR5",
+    "ramSlots": 4,
+    "maxRamGB": 256,
+    "ramMaxMTs": 5600,
+    "gpuInterface": "PCIe",
+    "pcieGen": 5,
+    "formFactor": "ATX"
+  },
+  "cpuSupport": [
+    {
+      "family": "Zen 4",
+      "biosUpdate": false
+    },
+    {
+      "family": "Zen 5",
+      "biosUpdate": false
+    }
+  ],
+  "notes": "Launch spec 192GB, current ASUS page 256GB. 8200+ MT/s is overclock speed for Ryzen 9000.",
+  "sources": [
+    "https://rog.asus.com/motherboards/rog-crosshair/rog-crosshair-x870e-hero/",
+    "https://www.tomshardware.com/pc-components/motherboards/asus-rog-crosshair-x870e-hero-review"
+  ],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

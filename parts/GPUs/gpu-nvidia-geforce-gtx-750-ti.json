@@ -1,0 +1,32 @@
+{
+  "id": "gpu-nvidia-geforce-gtx-750-ti",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce GTX 750 Ti",
+  "tier": 6,
+  "year": 2014,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 3,
+    "vramMB": 2048,
+    "vramType": "GDDR5",
+    "busBit": 128,
+    "coreMHz": 1020,
+    "boostMHz": 1085,
+    "cores": 640,
+    "bandwidthGBs": 86.4,
+    "nm": 28,
+    "tdpW": 60,
+    "directx": "12"
+  },
+  "notes": "No external power connector.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "assault",
+    "styleWhy": "bandwidth/core-clock = 0.085 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

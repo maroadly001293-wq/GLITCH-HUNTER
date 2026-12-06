@@ -1,0 +1,32 @@
+{
+  "id": "gpu-amd-radeon-rx-6700-xt",
+  "type": "GPU",
+  "brand": "AMD",
+  "name": "Radeon RX 6700 XT",
+  "tier": 8,
+  "year": 2021,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 4,
+    "vramMB": 12288,
+    "vramType": "GDDR6",
+    "busBit": 192,
+    "coreMHz": 2424,
+    "boostMHz": 2581,
+    "cores": 2560,
+    "bandwidthGBs": 384,
+    "nm": 7,
+    "tdpW": 230,
+    "directx": "12 Ultimate"
+  },
+  "notes": "coreMHz is the Game Clock.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "balanced",
+    "styleWhy": "bandwidth/core-clock = 0.158 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}
