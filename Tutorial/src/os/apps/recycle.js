@@ -73,7 +73,7 @@ OSApps.register({
         root.appendChild(e);
         return;
       }
-      const icons = OSTheme.get().icons;
+      const icons = OSTheme.get().icons.concat(typeof OSExtras !== "undefined" ? OSExtras.icons() : []);
       ids.forEach((id) => {
         const ic = icons.filter((x) => x.id === id)[0];
         const row = document.createElement("div");

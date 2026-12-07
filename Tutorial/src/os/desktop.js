@@ -233,7 +233,8 @@ const OS = (function () {
     const saved = loadPos();
     iconsEl.innerHTML = "";
     hot = null;
-    th.icons.forEach((ic, idx) => {
+    const allIcons = th.icons.concat(typeof OSExtras !== "undefined" ? OSExtras.icons() : []);
+    allIcons.forEach((ic, idx) => {
       if (binned.indexOf(ic.id) !== -1) return;
       const el = document.createElement("div");
       el.className = "os-icon";
@@ -590,7 +591,7 @@ const OS = (function () {
         '<div class="os-locked"><div class="os-lock">ACCESS LOCKED</div><div></div></div>';
       body.querySelector(".os-locked div:last-child").textContent = def.lockedText || "";
     } else {
-      def.open(api, { result: result, fight: startFight, sandbox: startSandboxRun });
+      def.open(api, { result: result, fight: startFight, sandbox: startSandboxRun, openApp: openApp });
     }
 
     winsEl.appendChild(el);
@@ -1138,6 +1139,12 @@ const OS = (function () {
 
   // ---------- entry points ----------
   function init() {
+    if (typeof OSExtras !== "undefined") {
+      OSExtras.on(function () {
+        desk.classList.remove("os-reveal");
+        layoutIcons();
+      });
+    }
     if (typeof RecycleBin !== "undefined") {
       RecycleBin.on(function () {
         desk.classList.remove("os-reveal");

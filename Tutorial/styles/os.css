@@ -292,3 +292,33 @@
 .os-rb-btn { padding: 6px 10px; font-size: 12px; font-weight: bold; background: #e3e8f2; border: 1px solid #8fa0c4; border-radius: 4px; }
 .os-rb-btn.os-hover { background: #cfe0ff; box-shadow: none; }
 .os-rb-empty { padding: 22px 0; text-align: center; color: #5a6a86; }
+
+/* d3: DOOM Easter egg inside the Browser */
+.dm { max-width: 640px; margin: 0 auto; }
+.dm-title { margin: 2px 0; text-align: center; font-size: 26px; letter-spacing: 6px; color: var(--dg); }
+.dm-screen { position: relative; width: 100%; aspect-ratio: 8 / 5; background: #000; border: 1px solid var(--ln); }
+.dm-canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.dm-splash { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; text-align: center; background: rgba(0, 0, 0, .86); color: #d8f5d8; }
+.dm-status { font-size: 13px; }
+.dm-controls { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.dm-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.dm-btn { display: flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 10px; border: 1px solid var(--ln); border-radius: 8px; background: var(--sf); color: var(--tx); font-weight: bold; touch-action: none; user-select: none; -webkit-user-select: none; }
+.dm-btn.dm-down, .dm-btn.dm-on { background: var(--ac); border-color: var(--ac); color: var(--oc); }
+.dm-small { font-size: 12px; }
+.dm-pad { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; }
+.dm-joy { position: relative; flex: none; width: 128px; height: 128px; border: 2px solid var(--ln); border-radius: 50%; background: var(--sf); touch-action: none; user-select: none; }
+.dm-knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: var(--ac); opacity: .85; pointer-events: none; }
+.dm-acts { display: flex; align-items: flex-end; gap: 12px; }
+.dm-use { width: 64px; height: 64px; border-radius: 50%; }
+.dm-fire { width: 88px; height: 88px; border-radius: 50%; border-color: var(--dg); color: var(--dg); font-size: 16px; }
+.dm-fire.dm-down { background: var(--dg); color: #fff; }
+.dm-quit { display: block; margin: 12px auto 0; }
+.dm-credit { display: block; margin-top: 12px; text-align: center; }
+
+/* d4: DOOM.EXE as a program (own dark colors) */
+.dm { --bg: #0a0f0a; --sf: #121a12; --tx: #d8f5d8; --sb: #7f9a7f; --ln: #1f2e1f; --ac: #39ff14; --oc: #04120a; --dg: #ff5a4d; padding: 12px; border-radius: 6px; background: var(--bg); color: var(--tx); font-family: monospace; font-size: 13px; }
+.dm-sub { margin-bottom: 10px; text-align: center; color: var(--sb); }
+.dm-dim { color: var(--sb); }
+.dm-play { padding: 10px 28px; border: 1px solid var(--ac); border-radius: 8px; background: var(--ac); color: var(--oc); font-size: 16px; font-weight: bold; letter-spacing: 2px; }
+.dm-quit { display: block; width: 130px; margin: 12px auto 0; padding: 8px 14px; border: 1px solid var(--ln); border-radius: 6px; background: var(--sf); color: var(--tx); text-align: center; }
+.dm .os-hover { box-shadow: 0 0 0 2px var(--ac) inset; }

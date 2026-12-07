@@ -5,7 +5,8 @@
 //   words    : extra words that make the hint appear while typing (search keywords)
 //   secret   : true = never shown as a hint; opens only when typed exactly (Enter)
 //   build(page, b) : fills the page. b.go(id) navigates, b.hot(el, fn) makes el tappable,
-//                    b.el(tag, cls, text) creates an element, b.settings / b.saveSettings, b.root
+//                    b.el(tag, cls, text) creates an element, b.settings / b.saveSettings, b.root,
+//                    b.onLeave(fn) = fn runs when the player leaves this page (stop timers, games, listeners)
 // Navigation always shows a short loading screen: ~2 s the first time, fast when the page is cached.
 // BrowserNotify (bottom of this file's top) is how the rest of the game can send a notification:
 //   BrowserNotify.push("New raid unlocked")  ->  bell badge + pop-up + Notifications page.
@@ -257,6 +258,16 @@ OSApps.register({
     let loading = false;
     const cached = {};
     let closed = false;
+    let leaveFn = null; // set by a page through b.onLeave: cleanup when the page is left
+
+    function runLeave() {
+      if (!leaveFn) return;
+      const f = leaveFn;
+      leaveFn = null;
+      try {
+        f();
+      } catch (e) {}
+    }
 
     function applyTheme() {
       root.classList.toggle("br-light", settings.theme === "light");
@@ -394,6 +405,7 @@ OSApps.register({
 
     // load(target): target is a site, or a text that matches no page (404)
     function load(site, text, fast) {
+      runLeave();
       stopLoading();
       loading = true;
       const token = ++loadToken;
@@ -468,6 +480,9 @@ OSApps.register({
         saveSettings();
         applyTheme();
       },
+      onLeave: function (fn) {
+        leaveFn = fn;
+      },
       root: root
     };
 
@@ -527,6 +542,7 @@ OSApps.register({
     BrowserNotify.on(onNotify);
     win.onClose = function () {
       closed = true;
+      runLeave();
       stopLoading();
       if (toastTimer) clearTimeout(toastTimer);
       BrowserNotify.off(onNotify);

@@ -14,6 +14,15 @@ const Commands = (function () {
 
   const LIST = [
     {
+      code: "rip&tear",
+      info: "DOOM.EXE",
+      lines: ["unpacking DOOM.EXE ...", "DOOM.EXE is now on the desktop. Starting it ..."],
+      after: (ctx) => {
+        if (typeof DoomGame !== "undefined") DoomGame.unlock();
+        ctx.openApp("doom", "play");
+      }
+    },
+    {
       code: "hot-banana",
       info: "sandbox zone",
       lines: ["loading sandbox zone ..."],
