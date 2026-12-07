@@ -170,14 +170,74 @@ const OS = (function () {
     return el;
   }
 
-  function buildDesktop() {
+  // ---------- desktop icons: free positions, the recycle bin, moving things ----------
+  const ICON_W = 92;
+  const ICON_H = 104;
+  const LONG_MS = 450; // touch mode: hold this long on an icon to pick it up
+  const GRAB_MS = 700; // ship mode: hold the joystick still this long over an icon / title bar
+  const POS_KEY = "glitchHunterIconPos";
+  let binEl = null;
+  let grab = null; // ship mode: what the ship is carrying
+  let dg = null; // touch mode: a title bar or icon being dragged
+
+  function deskSize() {
+    return { w: window.innerWidth, h: window.innerHeight };
+  }
+
+  function loadPos() {
+    try {
+      const o = JSON.parse(localStorage.getItem(POS_KEY) || "{}");
+      return o && typeof o === "object" ? o : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function savePos(id, left, top) {
+    const s = deskSize();
+    const o = loadPos();
+    o[id] = { x: left / s.w, y: top / s.h };
+    try {
+      localStorage.setItem(POS_KEY, JSON.stringify(o));
+    } catch (e) {}
+  }
+
+  // x, y = top-left corner of the icon; kept on the screen and above the taskbar
+  function moveIcon(el, x, y) {
+    const s = deskSize();
+    el.style.left = Math.min(Math.max(x, 0), Math.max(0, s.w - ICON_W)) + "px";
+    el.style.top = Math.min(Math.max(y, 0), Math.max(0, s.h - 44 - ICON_H)) + "px";
+  }
+
+  function overBin(x, y) {
+    if (!binEl) return false;
+    const r = binEl.getBoundingClientRect();
+    return x >= r.left - 14 && x <= r.right + 14 && y >= r.top - 14 && y <= r.bottom + 14;
+  }
+
+  // an icon was let go at (x, y): into the bin, or stays where it is (remembered)
+  function dropIcon(el, x, y) {
+    el.classList.remove("os-dragging");
+    if (binEl) binEl.classList.remove("os-bin-over");
+    if (overBin(x, y) && typeof RecycleBin !== "undefined") {
+      RecycleBin.add(el.dataset.icon);
+      return;
+    }
+    savePos(el.dataset.icon, parseFloat(el.style.left) || 0, parseFloat(el.style.top) || 0);
+  }
+
+  function layoutIcons() {
     const th = OSTheme.get();
-    Object.keys(th.colors).forEach((k) => desk.style.setProperty(k, th.colors[k]));
-    wall.className = "os-wallpaper " + th.wallpaper;
+    const s = deskSize();
+    const binned = typeof RecycleBin !== "undefined" ? RecycleBin.list() : [];
+    const saved = loadPos();
     iconsEl.innerHTML = "";
-    th.icons.forEach((ic) => {
+    hot = null;
+    th.icons.forEach((ic, idx) => {
+      if (binned.indexOf(ic.id) !== -1) return;
       const el = document.createElement("div");
       el.className = "os-icon";
+      el.dataset.icon = ic.id;
       const img = document.createElement("img");
       img.src = ic.img;
       img.alt = "";
@@ -186,9 +246,98 @@ const OS = (function () {
       label.textContent = ic.label;
       el.appendChild(img);
       el.appendChild(label);
+      // default place: a grid of 3 columns (tied to the icon's order); a saved place wins
+      const cell = (s.w - 16) / 3;
+      let x = 8 + (idx % 3) * cell + (cell - ICON_W) / 2;
+      let y = 18 + Math.floor(idx / 3) * (ICON_H + 8);
+      const p = saved[ic.id];
+      if (p && typeof p.x === "number" && typeof p.y === "number") {
+        x = p.x * s.w;
+        y = p.y * s.h;
+      }
+      moveIcon(el, x, y);
       mark(el, () => openApp(ic.app));
       iconsEl.appendChild(el);
     });
+
+    // the Recycle Bin: bottom left, above Start. It does not move.
+    binEl = document.createElement("div");
+    binEl.className = "os-icon os-bin";
+    const bi = document.createElement("img");
+    bi.src =
+      typeof RecycleBin !== "undefined" && RecycleBin.list().length
+        ? "src/os/icons/recycle-full.png"
+        : "src/os/icons/recycle-empty.png";
+    bi.alt = "";
+    bi.draggable = false;
+    const bl = document.createElement("span");
+    bl.textContent = "Recycle Bin";
+    binEl.appendChild(bi);
+    binEl.appendChild(bl);
+    mark(binEl, () => openApp("recycle"));
+    iconsEl.appendChild(binEl);
+  }
+
+  // a window gets a fixed box the first time it is moved, so it can slide partly off the sides
+  function liftWin(w) {
+    const r = w.el.getBoundingClientRect();
+    w.el.style.width = r.width + "px";
+    w.el.style.right = "auto";
+    focusWin(w);
+  }
+
+  function placeWin(w, left, top) {
+    const s = deskSize();
+    left = Math.min(Math.max(left, 70 - w.el.offsetWidth), s.w - 70);
+    top = Math.min(Math.max(top, 0), s.h - 90);
+    w.el.style.left = left + "px";
+    w.el.style.top = top + "px";
+    w.el.style.maxHeight = Math.max(120, s.h - top - (ctrl === "touch" ? 52 : 210)) + "px";
+  }
+
+  // ship mode: hold the joystick still over an icon or a title bar to pick it up,
+  // fly the ship, then double-tap to drop it
+  function tryGrab() {
+    if (!hot) return false;
+    if (hot.classList.contains("os-icon") && hot.dataset.icon) {
+      const r = hot.getBoundingClientRect();
+      grab = { kind: "icon", el: hot, ox: cur.x - r.left, oy: cur.y - r.top };
+      hot.classList.add("os-dragging");
+    } else if (hot.classList.contains("os-titlebar")) {
+      const w = wins.filter((x) => x.el.contains(hot))[0];
+      if (!w || w.el.classList.contains("os-max")) return false;
+      const r = w.el.getBoundingClientRect();
+      liftWin(w);
+      grab = { kind: "win", w: w, ox: cur.x - r.left, oy: cur.y - r.top };
+    } else {
+      return false;
+    }
+    if (navigator.vibrate) navigator.vibrate(30);
+    say("DOUBLE-TAP TO DROP", 2500);
+    return true;
+  }
+
+  function moveGrab() {
+    if (grab.kind === "icon") {
+      moveIcon(grab.el, cur.x - grab.ox, cur.y - grab.oy);
+      if (binEl) binEl.classList.toggle("os-bin-over", overBin(cur.x, cur.y));
+    } else {
+      placeWin(grab.w, cur.x - grab.ox, cur.y - grab.oy);
+    }
+  }
+
+  function dropGrab() {
+    const g = grab;
+    grab = null;
+    hideBubble();
+    if (g.kind === "icon") dropIcon(g.el, cur.x, cur.y);
+  }
+
+  function buildDesktop() {
+    const th = OSTheme.get();
+    Object.keys(th.colors).forEach((k) => desk.style.setProperty(k, th.colors[k]));
+    wall.className = "os-wallpaper " + th.wallpaper;
+    layoutIcons();
     startEl.textContent = th.systemName.split(".")[0];
     mark(startEl, toggleMenu);
     buildMenu();
@@ -415,6 +564,7 @@ const OS = (function () {
     w = { id: key, el: el, tab: tab, body: body, min: false };
     mark(el.querySelector(".os-win-min"), () => minimizeWin(w));
     mark(el.querySelector(".os-win-max"), () => el.classList.toggle("os-max"));
+    mark(el.querySelector(".os-titlebar"), () => focusWin(w));
     mark(el.querySelector(".os-win-x"), () => closeWin(w));
     if (def.maximized) el.classList.add("os-max");
     mark(tab, () => {
@@ -710,6 +860,10 @@ const OS = (function () {
     void cursorEl.offsetWidth;
     cursorEl.classList.add("os-click");
     if (navigator.vibrate) navigator.vibrate(15);
+    if (grab) {
+      dropGrab();
+      return;
+    }
     if (!tipShown) {
       tipShown = true;
       tipEl.classList.add("hidden");
@@ -809,6 +963,84 @@ const OS = (function () {
     tp = null;
   });
 
+  // TOUCH mode: move a window by its title bar (press and drag), move a desktop icon with a
+  // long press (hold, then drag anywhere; let go over the Recycle Bin to delete the shortcut).
+  desk.addEventListener("pointerdown", (e) => {
+    if (ctrl !== "touch" || !e.isPrimary) return;
+    dg = null;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const tb = t.closest(".os-titlebar");
+    if (tb) {
+      if (t.closest(".os-wbtns")) return;
+      const w = wins.filter((x) => x.el.contains(tb))[0];
+      if (!w || w.el.classList.contains("os-max")) return;
+      const r = w.el.getBoundingClientRect();
+      dg = {
+        kind: "win", id: e.pointerId, w: w, on: false,
+        sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top
+      };
+      return;
+    }
+    const ic = t.closest(".os-icon");
+    if (ic && ic.dataset.icon && !menuOpen && !confirmKind) {
+      const r = ic.getBoundingClientRect();
+      const d = {
+        kind: "icon", id: e.pointerId, el: ic, on: false, timer: null,
+        sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY,
+        ox: e.clientX - r.left, oy: e.clientY - r.top
+      };
+      d.timer = setTimeout(function () {
+        if (dg !== d || d.on) return;
+        d.on = true;
+        ic.classList.add("os-dragging");
+        if (tp) tp.drag = true; // it is not a tap anymore
+        if (navigator.vibrate) navigator.vibrate(20);
+      }, LONG_MS);
+      dg = d;
+    }
+  });
+  desk.addEventListener("pointermove", (e) => {
+    if (ctrl !== "touch" || !dg || dg.id !== e.pointerId) return;
+    const dist = Math.hypot(e.clientX - dg.sx, e.clientY - dg.sy);
+    if (dg.kind === "win") {
+      if (!dg.on) {
+        if (dist < 6) return;
+        dg.on = true;
+        liftWin(dg.w);
+        if (tp) tp.drag = true;
+      }
+      placeWin(dg.w, e.clientX - dg.ox, e.clientY - dg.oy);
+    } else {
+      if (!dg.on) {
+        // moved before the long press finished: it is a swipe, not a pick-up
+        if (dist > 10) {
+          clearTimeout(dg.timer);
+          dg = null;
+        }
+        return;
+      }
+      dg.lx = e.clientX;
+      dg.ly = e.clientY;
+      moveIcon(dg.el, e.clientX - dg.ox, e.clientY - dg.oy);
+      if (binEl) binEl.classList.toggle("os-bin-over", overBin(e.clientX, e.clientY));
+    }
+  });
+  function endDrag(e) {
+    if (!dg || (e && dg.id !== e.pointerId)) return;
+    const d = dg;
+    dg = null;
+    if (d.timer) clearTimeout(d.timer);
+    const up = e && e.type === "pointerup";
+    if (d.kind === "icon" && d.on) dropIcon(d.el, up ? e.clientX : d.lx, up ? e.clientY : d.ly);
+  }
+  desk.addEventListener("pointerup", endDrag);
+  desk.addEventListener("pointercancel", endDrag);
+  // no browser pop-up menu on a long press (image menu, text selection), except inside text fields
+  desk.addEventListener("contextmenu", (e) => {
+    if (!(e.target.closest && e.target.closest("input, textarea"))) e.preventDefault();
+  });
+
   function inside(r, slop) {
     return (
       cur.x >= r.left - slop && cur.x <= r.right + slop &&
@@ -894,6 +1126,8 @@ const OS = (function () {
     placeBubble();
 
     if (ctrl !== "touch" || padOn) findHot();
+    if (grab) moveGrab();
+    else if (ctrl === "ship" && jp && !jp.far && !jp.grabbed && performance.now() - jp.t0 > GRAB_MS && tryGrab()) jp.grabbed = true;
     clockT += dt;
     if (clockT > 20) {
       clockT = 0;
@@ -904,6 +1138,12 @@ const OS = (function () {
 
   // ---------- entry points ----------
   function init() {
+    if (typeof RecycleBin !== "undefined") {
+      RecycleBin.on(function () {
+        desk.classList.remove("os-reveal");
+        layoutIcons();
+      });
+    }
     if (completed()) startBoot();
   }
 
