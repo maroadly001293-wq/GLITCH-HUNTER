@@ -20,8 +20,9 @@ const Raid = (function () {
   // Wave rules (t = seconds into the wave, a wave lasts 60 s). Every wave is a bit harder than the one before.
   // Every 2 waves something new comes in while something old is turned down, so the screen never fills up:
   //   waves 1-2  bugs, misleading links, pop-ups, glitches
-  //   waves 3-4  NEW: SENTRY.   Fewer small bugs, fewer pop-ups.
-  //   waves 5-6  CROSSFIRE: two or three sentries at once, link packs. Pop-ups are gone, few small bugs.
+  //   wave 3     NEW: SENTRY.   Fewer small bugs, fewer pop-ups.
+  //   waves 4-6  it gets crazy: many more bugs (bigger ones), fast, several sentries, link packs, 3-4 glitches.
+  //              Pop-ups are gone from wave 5, small bugs almost gone.
   const RAIDS = {
     "ch1-s1": {
       id: "ch1-s1",
@@ -71,40 +72,40 @@ const Raid = (function () {
           ]
         },
         4: {
-          banner: "WAVE 4",
-          speed: 1.14,
-          maxBugs: (t) => Math.min(14, 6 + Math.floor(t / 10)),
-          gap: (t) => Math.max(0.55, 1.2 - t * 0.01),
-          tiers: [0.3, 0.45, 0.25],
+          banner: "WAVE 4 - SURGE",
+          speed: 1.25,
+          maxBugs: (t) => Math.min(20, 9 + Math.floor(t / 8)),
+          gap: (t) => Math.max(0.4, 0.9 - t * 0.008),
+          tiers: [0.2, 0.4, 0.4],
           specials: [
-            { kind: "sentry", from: 4, gap: [10, 14], cap: (t) => Math.min(2, 1 + Math.floor(t / 30)) },
-            { kind: "link", from: 4, gap: [3.5, 5.5], cap: (t) => Math.min(3, 2 + Math.floor(t / 30)) },
-            { kind: "popup", from: 30, gap: [24, 32], cap: () => 1 },
-            { kind: "glitch", from: 15, gap: [14, 20], cap: () => 2 }
+            { kind: "sentry", from: 2, gap: [7, 10], cap: (t) => Math.min(3, 2 + Math.floor(t / 30)) },
+            { kind: "link", from: 2, gap: [2.5, 4], cap: (t) => Math.min(5, 3 + Math.floor(t / 20)) },
+            { kind: "popup", from: 10, gap: [14, 20], cap: () => 2 },
+            { kind: "glitch", from: 8, gap: [10, 15], cap: () => 3 }
           ]
         },
         5: {
           banner: "WAVE 5 - CROSSFIRE",
-          speed: 1.18,
-          maxBugs: (t) => Math.min(12, 5 + Math.floor(t / 10)),
-          gap: (t) => Math.max(0.55, 1.2 - t * 0.01),
-          tiers: [0.2, 0.45, 0.35],
+          speed: 1.35,
+          maxBugs: (t) => Math.min(23, 10 + Math.floor(t / 7)),
+          gap: (t) => Math.max(0.35, 0.8 - t * 0.008),
+          tiers: [0.1, 0.4, 0.5],
           specials: [
-            { kind: "sentry", from: 3, gap: [8, 12], cap: () => 2 },
-            { kind: "link", from: 3, gap: [3, 5], cap: (t) => Math.min(4, 2 + Math.floor(t / 20)) },
-            { kind: "glitch", from: 15, gap: [14, 20], cap: () => 2 }
+            { kind: "sentry", from: 2, gap: [6, 9], cap: (t) => Math.min(4, 3 + Math.floor(t / 30)) },
+            { kind: "link", from: 2, gap: [2, 3.5], cap: (t) => Math.min(6, 3 + Math.floor(t / 15)) },
+            { kind: "glitch", from: 6, gap: [9, 14], cap: () => 3 }
           ]
         },
         6: {
-          banner: "WAVE 6",
-          speed: 1.22,
-          maxBugs: (t) => Math.min(13, 6 + Math.floor(t / 10)),
-          gap: (t) => Math.max(0.5, 1.1 - t * 0.01),
-          tiers: [0.15, 0.45, 0.4],
+          banner: "WAVE 6 - MELTDOWN",
+          speed: 1.45,
+          maxBugs: (t) => Math.min(26, 12 + Math.floor(t / 6)),
+          gap: (t) => Math.max(0.3, 0.7 - t * 0.008),
+          tiers: [0.05, 0.35, 0.6],
           specials: [
-            { kind: "sentry", from: 3, gap: [8, 11], cap: (t) => Math.min(3, 2 + Math.floor(t / 25)) },
-            { kind: "link", from: 3, gap: [3, 5], cap: (t) => Math.min(4, 2 + Math.floor(t / 20)) },
-            { kind: "glitch", from: 12, gap: [12, 18], cap: () => 2 }
+            { kind: "sentry", from: 2, gap: [5, 8], cap: () => 4 },
+            { kind: "link", from: 2, gap: [2, 3], cap: (t) => Math.min(7, 4 + Math.floor(t / 15)) },
+            { kind: "glitch", from: 5, gap: [8, 12], cap: () => 4 }
           ]
         }
       }
@@ -635,15 +636,14 @@ const Raid = (function () {
   // ------------------------------------------------------------------ SENTRY (chapter 1 enemy)
   // A slow four-legged walker. It stays far from the ship (and runs away when the ship comes close),
   // aims a laser at the ship for 5 seconds (the laser follows the ship), then fires one very fast shot at the
-  // place where the ship was when the timer ended. Hits for 15% RAM. It only aims while it is on the screen and
-  // nothing is between it and the ship: a wall breaks the laser.
+  // place where the ship was when the timer ended. Hits for 15% RAM. It aims from ANY distance, even from
+  // the other end of the map, as long as nothing is between it and the ship: a wall breaks the laser.
   const SENTRY = {
-    hp: 60,
+    hp: 100,
     r: 22,
-    walk: 55, // approach speed
+    walk: 55, // walking speed (only used to find a clear line to the ship)
     flee: 95, // run-away speed
     near: 200, // closer than this: it runs away
-    far: 340, // farther than this (or off screen): it walks closer
     aim: 5, // laser time
     shotSpeed: 1300,
     damage: 15,
@@ -667,7 +667,7 @@ const Raid = (function () {
       color: "#ff5a3c",
       state: "move",
       aimT: 0,
-      cd: 2,
+      cd: 2 + Math.random() * 3,
       walk: 0,
       flash: 0,
       side: Math.random() < 0.5 ? -1 : 1,
@@ -678,7 +678,6 @@ const Raid = (function () {
   function stepSentry(b, dt, dx, dy, dist) {
     const ux = dx / dist;
     const uy = dy / dist;
-    const onScreen = Math.abs(b.x - cam.x) < width / 2 - 14 && Math.abs(b.y - cam.y) < height / 2 - 14;
     const los = !blocked(b.x, b.y, player.x, player.y);
     b.flash = Math.max(0, b.flash - dt);
 
@@ -690,7 +689,7 @@ const Raid = (function () {
       mx = -ux;
       my = -uy;
       sp = SENTRY.flee;
-    } else if (b.state === "move" && (dist > SENTRY.far || !onScreen || !los)) {
+    } else if (b.state === "move" && !los) {
       const s = steerDir(b, ux, uy, player.x, player.y);
       mx = s.x;
       my = s.y;
@@ -710,12 +709,12 @@ const Raid = (function () {
     // aiming
     if (b.state === "move") {
       b.cd -= dt;
-      if (b.cd <= 0 && onScreen && los && dist > SENTRY.near && dist < SENTRY.far + 60) {
+      if (b.cd <= 0 && los && dist > SENTRY.near) {
         b.state = "aim";
         b.aimT = 0;
       }
     } else {
-      if (!los || !onScreen) {
+      if (!los) {
         b.state = "move";
         b.cd = 1.2;
       } else {
@@ -731,7 +730,7 @@ const Raid = (function () {
             py: b.y,
             vx: (ax / al) * SENTRY.shotSpeed,
             vy: (ay / al) * SENTRY.shotSpeed,
-            life: 1.3
+            life: 2.4
           });
           b.flash = 0.18;
           b.state = "move";

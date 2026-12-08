@@ -1,3 +1,4 @@
 *.before-*
 node_modules/
 *.zip
+*.zip
