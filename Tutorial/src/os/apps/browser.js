@@ -136,7 +136,7 @@ const BrowserSites = [
   {
     id: "settings",
     title: "Settings",
-    words: ["theme", "options", "dark", "white", "light", "cache", "popup"],
+    words: ["theme", "options", "dark", "white", "light", "cache", "popup", "sound", "sfx", "mute", "volume", "music"],
     build(page, b) {
       page.appendChild(b.el("div", "br-h", "Settings"));
 
@@ -165,6 +165,30 @@ const BrowserSites = [
       });
       p.appendChild(pb);
       page.appendChild(p);
+
+      if (typeof GHAudio !== "undefined") {
+        const sd = b.el("div", "br-card");
+        sd.appendChild(b.el("div", "", "Sound effects"));
+        const sb = b.el("div", "br-btn" + (GHAudio.isOn() ? " br-on" : ""), GHAudio.isOn() ? "On" : "Off");
+        b.hot(sb, () => {
+          GHAudio.setOn(!GHAudio.isOn());
+          b.reload(true);
+        });
+        sd.appendChild(sb);
+        page.appendChild(sd);
+      }
+
+      if (typeof Music !== "undefined") {
+        const md = b.el("div", "br-card");
+        md.appendChild(b.el("div", "", "Music"));
+        const mb = b.el("div", "br-btn" + (Music.isOn() ? " br-on" : ""), Music.isOn() ? "On" : "Off");
+        b.hot(mb, () => {
+          Music.setOn(!Music.isOn());
+          b.reload(true);
+        });
+        md.appendChild(mb);
+        page.appendChild(md);
+      }
 
       const c = b.el("div", "br-card");
       c.appendChild(b.el("div", "", "Cache"));

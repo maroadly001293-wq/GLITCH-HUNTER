@@ -861,6 +861,8 @@ const OS = (function () {
     void cursorEl.offsetWidth;
     cursorEl.classList.add("os-click");
     if (navigator.vibrate) navigator.vibrate(15);
+    // touch mode plays the click on the finger itself (src/audio.js); the ship makes it here
+    if (ctrl === "ship" && typeof GHAudio !== "undefined" && !(hot && hot.closest && hot.closest(".dm"))) GHAudio.click();
     if (grab) {
       dropGrab();
       return;

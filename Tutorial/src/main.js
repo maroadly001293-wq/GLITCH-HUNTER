@@ -2315,6 +2315,7 @@ function drawThreats(time) {
 }
 
 function drawPlayer() {
+  if (typeof OcFx !== "undefined" && mode === "game") OcFx.draw(ctx, player.x, player.y); // aura behind the ship
   ctx.save();
   ctx.translate(player.x, player.y);
   ctx.rotate(player.angle || 0);
@@ -2625,6 +2626,13 @@ function loop(timestamp) {
     if (!paused) update(dt);
     render();
   }
+
+  // background music (src/music.js) decides by itself what to play
+  if (typeof Music !== "undefined") {
+    Music.update({ mode: mode, paused: paused, phase: wavePhase, bugs: bugs.length, ram: ram });
+  }
+  // overclock aura + sounds (src/oc-fx.js)
+  if (typeof OcFx !== "undefined") OcFx.update({ mode: mode, paused: paused, oc: Hardware.oc }, dt);
 
   requestAnimationFrame(loop);
 }
