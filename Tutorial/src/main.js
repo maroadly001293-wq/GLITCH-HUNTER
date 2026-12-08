@@ -221,6 +221,7 @@ function resetRun() {
   runKrept = 0;
   runBanked = false;
   freezeTime = 0;
+  slowTime = 0;
   floats = [];
   boss = null;
   pendingBossDef = null;
@@ -307,8 +308,9 @@ function spawnBug(forceTier) {
   // CAMERA (v0.4): spawn in a ring just outside the view
   const spawnAngle = Math.random() * 6.283;
   const spawnDist = Math.hypot(width, height) / 2 + 40;
-  const x = player.x + Math.cos(spawnAngle) * spawnDist;
-  const y = player.y + Math.sin(spawnAngle) * spawnDist;
+  const rp = typeof Raid !== "undefined" && Raid.active ? Raid.spawnPos(player, cam, width, height) : null;
+  const x = rp ? rp.x : player.x + Math.cos(spawnAngle) * spawnDist;
+  const y = rp ? rp.y : player.y + Math.sin(spawnAngle) * spawnDist;
 
   bugs.push({
     x: x,
@@ -342,7 +344,7 @@ function updateBugs(dt) {
     const dx = player.x - b.x;
     const dy = player.y - b.y;
     const dist = Math.hypot(dx, dy) || 1;
-    if (dist > (Math.hypot(width, height) / 2 + 40) * 1.25) {
+    if (!(typeof Raid !== "undefined" && Raid.active) && dist > (Math.hypot(width, height) / 2 + 40) * 1.25) {
       const ra = Math.random() * 6.283;
       const rd = Math.hypot(width, height) / 2 + 40;
       b.x = player.x + Math.cos(ra) * rd;
@@ -362,8 +364,13 @@ function updateBugs(dt) {
       continue;
     }
 
-    const ux = dx / dist;
-    const uy = dy / dist;
+    let ux = dx / dist;
+    let uy = dy / dist;
+    if (typeof Raid !== "undefined" && Raid.active) {
+      const st = Raid.steerDir(b, ux, uy, player.x, player.y);
+      ux = st.x;
+      uy = st.y;
+    }
 
     const weave = Math.sin(runTime * b.wobbleFreq + b.phase) * b.wobble;
     let vx = (ux - uy * weave) * b.speed;
@@ -382,6 +389,7 @@ function updateBugs(dt) {
 
     b.x += vx * dt;
     b.y += vy * dt;
+    if (typeof Raid !== "undefined" && Raid.active) Raid.collide(b, b.r);
     b.anim += dt * b.animSpeed;
     b.frame = Math.floor(b.anim) % 2;
 
@@ -496,6 +504,7 @@ window.addEventListener("pointerdown", (event) => {
   if (event.target && event.target.closest && event.target.closest("button, a")) return;
   if (Sandbox.active) startSandbox();
   else if (fight) startGalleryFight(fight.bossId);
+  else if (typeof Raid !== "undefined" && Raid.active) startRaid(Raid.id, true);
   else startRun();
 });
 
@@ -959,6 +968,7 @@ function pickTarget(range) {
     ) {
       continue;
     }
+    if (typeof Raid !== "undefined" && Raid.active && Raid.blocked(player.x, player.y, b.x, b.y)) continue;
     const d = Math.hypot(b.x - player.x, b.y - player.y);
     if (d < bestD) {
       bestD = d;
@@ -1059,6 +1069,12 @@ function updateWeapons(dt) {
       continue;
     }
 
+    if (typeof Raid !== "undefined" && Raid.active && Raid.hitsWall(bl.px, bl.py, bl.x, bl.y)) {
+      impact(bl.x, bl.y, bl.c, 5);
+      bl.life = 0;
+      continue;
+    }
+
     if (wavePhase === "boss_fight" && boss) {
       if (distToSegment(boss.x, boss.y, bl.px, bl.py, bl.x, bl.y) < boss.r + 3) {
         boss.hp -= bl.dmg;
@@ -1148,18 +1164,22 @@ let runKrept = 0;
 let floats = [];
 
 function waveMaxBugs() {
+  if (typeof Raid !== "undefined" && Raid.active) return Raid.maxBugs(wave, waveTime);
   return Math.min(BUG_MAX, 4 + wave * 2 + Math.floor(waveTime / 10));
 }
 
 function waveSpawnGap() {
+  if (typeof Raid !== "undefined" && Raid.active) return Raid.spawnGap(wave, waveTime);
   return Math.max(0.3, 1.5 - wave * 0.1 - waveTime * 0.01);
 }
 
 function waveSpeedMul() {
+  if (typeof Raid !== "undefined" && Raid.active) return Raid.speedMul(wave);
   return Math.min(1.5, 1 + (wave - 1) * 0.04);
 }
 
 function pickTier() {
+  if (typeof Raid !== "undefined" && Raid.active) return Raid.pickTier(wave);
   const small = Math.max(0.2, 0.6 - (wave - 1) * 0.04);
   const big = Math.min(0.35, 0.08 + (wave - 1) * 0.03);
   const r = Math.random();
@@ -1246,6 +1266,10 @@ function updateWaves(dt) {
   } else if (wavePhase === "break") {
     breakTime += dt;
     if (breakTime >= WAVE_BREAK) {
+      if (typeof Raid !== "undefined" && Raid.active && Raid.lastWave(wave)) {
+        finishRaid();
+        return;
+      }
       if (BossRegistry.isBossWave(wave) && bossDefeatedWave !== wave) {
         startBossCinematic();
       } else {
@@ -1309,6 +1333,7 @@ const POPUP_TEXTS = [
 ];
 
 let freezeTime = 0;
+let slowTime = 0; // misleading link: the ship moves slower while this is above 0
 let runBanked = true;
 const specialTimer = { glitch: 2, popup: 4 };
 
@@ -1355,10 +1380,13 @@ const POPUP_SPRITES = POPUP_TEXTS.map(makePopupSprite);
 function dropTable(b) {
   if (b.kind === "glitch") return GLITCH_DROPS;
   if (b.kind === "popup") return POPUP_DROPS;
+  if (b.kind === "link") return Raid.LINK_DROPS;
+  if (b.kind === "sentry") return Raid.SENTRY_DROPS;
   return KREPT_DROPS[b.tier];
 }
 
 function waveBannerText(n) {
+  if (typeof Raid !== "undefined" && Raid.active) return Raid.bannerText(n);
   let t = "WAVE " + n;
   if (n === SPECIALS.glitch.unlock) t += " - NEW: GLITCH";
   if (n === SPECIALS.popup.unlock) t += " - NEW: POP-UPS";
@@ -1399,11 +1427,12 @@ function spawnSpecial(kind) {
   const def = SPECIALS[kind];
   const a = Math.random() * 6.283;
   const d = Math.hypot(width, height) / 2 + 40;
+  const rps = typeof Raid !== "undefined" && Raid.active ? Raid.spawnPos(player, cam, width, height) : null;
 
   const b = {
     kind: kind,
-    x: player.x + Math.cos(a) * d,
-    y: player.y + Math.sin(a) * d,
+    x: rps ? rps.x : player.x + Math.cos(a) * d,
+    y: rps ? rps.y : player.y + Math.sin(a) * d,
     r: def.r,
     hp: def.hp,
     maxHp: def.hp,
@@ -1426,6 +1455,10 @@ function spawnSpecial(kind) {
 
 function updateSpecials(dt) {
   if (freezeTime > 0) freezeTime = Math.max(0, freezeTime - dt);
+  if (typeof Raid !== "undefined" && Raid.active) {
+    Raid.specialTick(dt);
+    return;
+  }
   if (!waveSpawning) return;
 
   for (const kind of ["glitch", "popup"]) {
@@ -1476,13 +1509,30 @@ function teleportGlitch(b) {
   }
   b.x = nx;
   b.y = ny;
+  if (typeof Raid !== "undefined" && Raid.active) Raid.collide(b, b.r);
   impact(nx, ny, "#00f0ff", 6);
   b.tpT = 1.2 + Math.random() * 1.6;
 }
 
 function stepSpecial(b, dt, dx, dy, dist) {
-  b.x += (dx / dist) * b.speed * dt;
-  b.y += (dy / dist) * b.speed * dt;
+  if (b.kind === "link") {
+    Raid.stepLink(b, dt, dx, dy, dist);
+    return;
+  }
+  if (b.kind === "sentry") {
+    Raid.stepSentry(b, dt, dx, dy, dist);
+    return;
+  }
+  let sdx = dx / dist;
+  let sdy = dy / dist;
+  if (typeof Raid !== "undefined" && Raid.active) {
+    const st = Raid.steerDir(b, sdx, sdy, player.x, player.y);
+    sdx = st.x;
+    sdy = st.y;
+  }
+  b.x += sdx * b.speed * dt;
+  b.y += sdy * b.speed * dt;
+  if (typeof Raid !== "undefined" && Raid.active) Raid.collide(b, b.r);
 
   if (b.kind === "glitch") {
     b.morphT -= dt;
@@ -1504,6 +1554,14 @@ function stepSpecial(b, dt, dx, dy, dist) {
 }
 
 function drawSpecial(b) {
+  if (b.kind === "link") {
+    Raid.drawLink(ctx, b);
+    return;
+  }
+  if (b.kind === "sentry") {
+    Raid.drawSentry(ctx, b);
+    return;
+  }
   if (b.kind === "glitch") {
     const jit = b.tpT < 0.25 ? 2 : 1;
     for (const sh of b.shapes) {
@@ -1972,6 +2030,66 @@ function finishGalleryFight() {
   OS.showDesktop({ openApp: "gallery", result: result, fromWhite: true });
 }
 
+// ===== RAIDS (src/raid.js, src/maps.js) =====
+// Browser > Raids > ENTER. retry = true (tap to retry after game over) skips the opening cinematic.
+function startRaid(raidId, retry) {
+  document.getElementById("game").classList.remove("os-active");
+  fight = null;
+  paused = false;
+  pauseScreen.classList.add("hidden");
+  quitButton.textContent = "QUIT TO DESKTOP";
+  quitButton.classList.remove("hidden");
+  menu.classList.add("hidden");
+  cinematic.classList.add("hidden");
+  hitFlash = 0;
+  shockwave = 0;
+  resetRun();
+  if (
+    !Raid.begin(raidId, {
+      skipIntro: !!retry,
+      onIntroDone: () => {
+        hud.classList.remove("hidden");
+        refreshHardwareHud();
+      }
+    })
+  ) {
+    return;
+  }
+  player.visible = true;
+  Raid.placePlayer(player, cam, width, height);
+  if (retry) hud.classList.remove("hidden");
+  else hud.classList.add("hidden");
+  refreshHardwareHud();
+  statusText.textContent = "RAID ACTIVE";
+  mode = "game";
+}
+
+function leaveRaid() {
+  Raid.end();
+  paused = false;
+  pauseScreen.classList.add("hidden");
+  quitButton.textContent = QUIT_LABEL_MENU;
+  resetJoystick();
+  bankRun();
+  resetRun();
+  shockwave = 0;
+  hitFlash = 0;
+  player.visible = false;
+  hud.classList.add("hidden");
+  refreshHardwareHud();
+  statusText.textContent = "SYSTEM ONLINE";
+}
+
+function finishRaid() {
+  const earned = runKrept;
+  const def = Raid.def;
+  leaveRaid();
+  if (typeof BrowserNotify !== "undefined" && def) {
+    BrowserNotify.push("Raid cleared: Chapter " + def.chapter + " - " + def.stageName + " (wave " + def.lastWave + "). +" + earned + " krept");
+  }
+  OS.showDesktop({ openApp: "browser", result: { page: "raids" } });
+}
+
 // ===== SANDBOX ZONE (src/sandbox.js) =====
 // A normal run with the waves switched off (wavePhase "sandbox"): nothing spawns by itself.
 // Nothing is saved (bankRun and the saves are blocked), the real build comes back on leaving.
@@ -2402,6 +2520,11 @@ function updateCinematic(dt) {
 }
 
 function returnToMenu() {
+  if (typeof Raid !== "undefined" && Raid.active) {
+    leaveRaid();
+    OS.showDesktop({ openApp: "browser", result: { page: "raids" } });
+    return;
+  }
   if (Sandbox.active) {
     leaveSandbox();
     OS.showDesktop({ openApp: "computer" });
@@ -2540,8 +2663,12 @@ function update(dt) {
     }
   }
 
-  if (mode === "game") {
-    const shipSpeed = freezeTime > 0 ? 0 : Loadout.ship().speed * Hardware.speedMult();
+  if (mode === "game" && typeof Raid !== "undefined" && Raid.active) Raid.tick(dt);
+  if (mode === "game" && typeof Raid !== "undefined" && Raid.active && Raid.introActive()) {
+    Raid.updateIntro(dt, player, cam, width, height);
+  } else if (mode === "game") {
+    if (slowTime > 0) slowTime = Math.max(0, slowTime - dt);
+    const shipSpeed = freezeTime > 0 ? 0 : Loadout.ship().speed * Hardware.speedMult() * (slowTime > 0 ? 0.6 : 1);
     player.x += joystickInput.x * shipSpeed * dt;
     player.y += joystickInput.y * shipSpeed * dt;
 
@@ -2554,7 +2681,10 @@ function update(dt) {
     }
 
     if (arena) clampToArena(player, 14);
-    updateCamera(dt);
+    if (typeof Raid !== "undefined" && Raid.active) {
+      Raid.collide(player, 12);
+      Raid.updateCamera(dt, player, cam, width, height);
+    } else updateCamera(dt);
 
     updateWaves(dt);
     if (isBossPhase()) {
@@ -2585,6 +2715,7 @@ function render() {
   if (mode === "game" || mode === "gameover") {
     ctx.save();
     ctx.translate(Math.round(width / 2 - cam.x), Math.round(height / 2 - cam.y));
+    if (typeof Raid !== "undefined" && Raid.active) Raid.drawWorld(ctx, cam, width, height, elapsed);
     drawBugs();
     drawBossWorld();
     drawWeapons();
@@ -2609,8 +2740,9 @@ function render() {
   }
 
   if (mode === "game") {
-    drawWaveBanner();
+    if (!(typeof Raid !== "undefined" && Raid.active && Raid.introActive())) drawWaveBanner();
     drawBossHud();
+    if (typeof Raid !== "undefined" && Raid.active) Raid.drawScreen(ctx, width, height);
   }
 
   if (mode === "gameover") {

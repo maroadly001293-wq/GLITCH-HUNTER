@@ -591,7 +591,7 @@ const OS = (function () {
         '<div class="os-locked"><div class="os-lock">ACCESS LOCKED</div><div></div></div>';
       body.querySelector(".os-locked div:last-child").textContent = def.lockedText || "";
     } else {
-      def.open(api, { result: result, fight: startFight, sandbox: startSandboxRun, openApp: openApp });
+      def.open(api, { result: result, fight: startFight, sandbox: startSandboxRun, raid: startRaidRun, openApp: openApp });
     }
 
     winsEl.appendChild(el);
@@ -607,6 +607,17 @@ const OS = (function () {
     closeMenu();
     hideBubble();
     startGalleryFight(bossId);
+  }
+
+  // Browser > Raids > ENTER: leave the desktop and start a raid
+  function startRaidRun(raidId) {
+    running = false;
+    desk.classList.add("hidden");
+    closeAllWindows();
+    closeMenu();
+    closeConfirm();
+    hideBubble();
+    startRaid(raidId);
   }
 
   // cmd.exe code "hot-banana": leave the desktop and open the sandbox zone

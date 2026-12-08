@@ -105,7 +105,21 @@ const BrowserSites = [
     words: ["raid", "missions", "map", "maps", "chrome", "play", "mission", "gameplay"],
     build(page, b) {
       page.appendChild(b.el("div", "br-h", "Raid center"));
-      page.appendChild(b.el("div", "br-card br-dim", "No raids are open yet. They will be listed here when the center is built."));
+      const raids = typeof Raid !== "undefined" ? Raid.list() : [];
+      if (!raids.length) {
+        page.appendChild(b.el("div", "br-card br-dim", "No raids are open yet."));
+        return;
+      }
+      raids.forEach((r) => {
+        const c = b.el("div", "br-card");
+        c.appendChild(b.el("b", "", "Chapter " + r.chapter + ": " + r.chapterName));
+        c.appendChild(b.el("div", "", "Stage " + r.stage + " - " + r.stageName + "  |  Map: " + r.mapName));
+        c.appendChild(b.el("small", "br-dim", "Waves 1-" + r.lastWave + " are open. The boss is coming soon."));
+        const go = b.el("div", "br-btn", "ENTER RAID");
+        b.hot(go, () => b.startRaid(r.id));
+        c.appendChild(go);
+        page.appendChild(c);
+      });
     }
   },
   {
@@ -208,7 +222,7 @@ OSApps.register({
   id: "browser",
   title: "Browser",
   maximized: true,
-  open(win) {
+  open(win, ctx) {
     const SKEY = "glitchHunterBrowser";
     const settings = { theme: "dark", popups: true };
     try {
@@ -507,6 +521,9 @@ OSApps.register({
       onLeave: function (fn) {
         leaveFn = fn;
       },
+      startRaid: function (raidId) {
+        if (ctx && ctx.raid) ctx.raid(raidId);
+      },
       root: root
     };
 
@@ -573,6 +590,6 @@ OSApps.register({
     };
 
     updateBadge();
-    go("home");
+    go(ctx && ctx.result && ctx.result.page ? ctx.result.page : "home");
   }
 });

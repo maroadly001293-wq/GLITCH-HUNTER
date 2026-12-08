@@ -1,0 +1,111 @@
+{
+ "note": "All pieces face +x (head to the right). Draw order: tail, seg_01 ... seg_13, head (head on top).",
+ "spine_y": 145,
+ "margin": 12,
+ "tail": {
+  "file": "tail.png",
+  "w": 197,
+  "h": 291,
+  "joint_x": 197,
+  "pitch": 185
+ },
+ "segments": [
+  {
+   "file": "segments/seg_01.png",
+   "w": 91,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 67
+  },
+  {
+   "file": "segments/seg_02.png",
+   "w": 99,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 75
+  },
+  {
+   "file": "segments/seg_03.png",
+   "w": 100,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 76
+  },
+  {
+   "file": "segments/seg_04.png",
+   "w": 103,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 79
+  },
+  {
+   "file": "segments/seg_05.png",
+   "w": 105,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 81
+  },
+  {
+   "file": "segments/seg_06.png",
+   "w": 109,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 85
+  },
+  {
+   "file": "segments/seg_07.png",
+   "w": 106,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 82
+  },
+  {
+   "file": "segments/seg_08.png",
+   "w": 104,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 80
+  },
+  {
+   "file": "segments/seg_09.png",
+   "w": 106,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 82
+  },
+  {
+   "file": "segments/seg_10.png",
+   "w": 105,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 81
+  },
+  {
+   "file": "segments/seg_11.png",
+   "w": 106,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 82
+  },
+  {
+   "file": "segments/seg_12.png",
+   "w": 105,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 81
+  },
+  {
+   "file": "segments/seg_13.png",
+   "w": 93,
+   "h": 291,
+   "joint_x": 12,
+   "pitch": 69
+  }
+ ],
+ "head": {
+  "file": "head.png",
+  "w": 376,
+  "h": 384,
+  "note": "faces +x; neck joint at the left-middle"
+ }
+}
