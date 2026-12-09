@@ -5,7 +5,8 @@
 //   * on PAUSE two extra buttons appear: ENEMIES and PARTS
 //   * NOTHING is saved here: krept, records, the real build and the tutorial flag stay untouched,
 //     and the real build is put back when you leave
-// Needs from main.js: spawnBug(tier), spawnSpecial(kind), sandboxBoss(id), sandboxClear(), bugs,
+// The arena is the map Sloume-A (Raid.begin without waves), so the raid enemies and THE-WORM work here.
+// Needs from main.js: spawnBug(tier), spawnSpecial(kind), sandboxBoss(id), sandboxWorm(), sandboxClear(), bugs,
 // resumeGame(), refreshHardwareHud(). Needs Inventory.sandbox*() from src/player/inventory.js.
 const Sandbox = (function () {
   const MAX_ALIVE = 50; // creatures alive at the same time (keeps the phone fast)
@@ -25,7 +26,9 @@ const Sandbox = (function () {
     { id: "bug1", label: "BUG - MEDIUM", spawn: () => spawnBug(1) },
     { id: "bug2", label: "BUG - BIG", spawn: () => spawnBug(2) },
     { id: "glitch", label: "GLITCH", spawn: () => spawnSpecial("glitch") },
-    { id: "popup", label: "POP-UP", spawn: () => spawnSpecial("popup") }
+    { id: "popup", label: "POP-UP", spawn: () => spawnSpecial("popup") },
+    { id: "link", label: "MISLEADING LINK", spawn: () => Raid.spawnLink() },
+    { id: "sentry", label: "SENTRY", spawn: () => Raid.spawnSentry() }
   ];
 
   const PART_TYPES = [
@@ -120,6 +123,18 @@ const Sandbox = (function () {
         }, "sbx-wide sbx-red")
       );
     });
+    // THE-WORM belongs to this map (Sloume-A): the sandbox arena is that map
+    panel.appendChild(
+      btn("FIGHT THE-WORM (MAP: SLOUME-A)", () => {
+        if (sandboxWorm()) {
+          pick = {};
+          closeAndPlay();
+        } else {
+          msg = "A BOSS IS ALREADY HERE. CLEAR ALL FIRST.";
+          drawEnemies();
+        }
+      }, "sbx-wide sbx-red")
+    );
     if (msg) panel.appendChild(h("div", "sbx-msg", msg));
 
     const acts = h("div", "sbx-acts");

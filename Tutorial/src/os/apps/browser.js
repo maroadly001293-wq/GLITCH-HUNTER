@@ -114,7 +114,7 @@ const BrowserSites = [
         const c = b.el("div", "br-card");
         c.appendChild(b.el("b", "", "Chapter " + r.chapter + ": " + r.chapterName));
         c.appendChild(b.el("div", "", "Stage " + r.stage + " - " + r.stageName + "  |  Map: " + r.mapName));
-        c.appendChild(b.el("small", "br-dim", "Waves 1-" + r.lastWave + " are open. The boss is coming soon."));
+        c.appendChild(b.el("small", "br-dim", (r.boss ? "Waves 1-" + r.lastWave + " + boss: " + (r.bossName || r.boss) + "." : "Waves 1-" + r.lastWave + " are open. The boss is coming soon.")));
         const go = b.el("div", "br-btn", "ENTER RAID");
         b.hot(go, () => b.startRaid(r.id));
         c.appendChild(go);

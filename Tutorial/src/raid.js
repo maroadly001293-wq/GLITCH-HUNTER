@@ -2,7 +2,7 @@
 // A raid = a map (src/maps.js) + waves + an entry cinematic. main.js calls into this file; this file
 // holds everything that is specific to raids so the tutorial code stays untouched.
 //
-// Raid ids:  "ch1-s1" = Chapter 1 (Regular Internet), stage 1 (The First Raid), map Sloume-A, waves 1-6 (the boss comes later).
+// Raid ids:  "ch1-s1" = Chapter 1 (Regular Internet), stage 1 (The First Raid), map Sloume-A, waves 1-6, then the boss THE-WORM (src/worm.js).
 // To add a raid: add an entry to RAIDS below (map id, title lines, wave rules).
 //
 // What it does (called from main.js):
@@ -21,6 +21,7 @@ const Raid = (function () {
   // Every 2 waves something new comes in while something old is turned down, so the screen never fills up:
   //   waves 1-2  bugs, misleading links, pop-ups, glitches
   //   wave 3     NEW: SENTRY.   Fewer small bugs, fewer pop-ups.
+  //   wave 6     the last wave. When its counter ends nobody is cleared: the boss scene starts (src/worm.js).
   //   waves 4-6  it gets crazy: many more bugs (bigger ones), fast, several sentries, link packs, 3-4 glitches.
   //              Pop-ups are gone from wave 5, small bugs almost gone.
   const RAIDS = {
@@ -33,6 +34,8 @@ const Raid = (function () {
       mapId: "sloume-a",
       title: ["Chapter 1: Regular Internet", "...The First Raid"],
       lastWave: 6,
+      boss: "the-worm",
+      bossName: "THE-WORM",
       waves: {
         1: {
           banner: "WAVE 1",
@@ -157,6 +160,10 @@ const Raid = (function () {
     M = GameMaps.get(cur.mapId);
     if (!M) return false;
     id = raidId;
+    // the boss breaks the centre box for good: every start gets all the walls back
+    if (!M.allWalls) M.allWalls = M.walls.slice();
+    M.walls = M.allWalls.slice();
+    for (const w of M.walls) w.hidden = false;
     active = true;
     wallT = -1;
     flash = 0;
@@ -901,6 +908,7 @@ const Raid = (function () {
 
     // neon walls
     for (const w of M.walls) {
+      if (w.hidden) continue; // the boss scene draws it
       const bx = w.t === "circle" ? w.x - w.r : w.x;
       const by = w.t === "circle" ? w.y - w.r : w.y;
       const bw = w.t === "circle" ? w.r * 2 : w.w;
@@ -1055,10 +1063,19 @@ const Raid = (function () {
     speedMul: speedMul,
     bannerText: bannerText,
     lastWave: lastWave,
+    hasBoss() {
+      return !!(cur && cur.boss);
+    },
+    // the camera glides back to the ship for this many seconds
+    blendCamera(sec) {
+      blend = sec;
+    },
     specialTick: specialTick,
     stepLink: stepLink,
     drawLink: drawLink,
     stepSentry: stepSentry,
+    spawnLink: spawnLink,
+    spawnSentry: spawnSentry,
     drawSentry: drawSentry,
     drawWorld: drawWorld,
     drawScreen: drawScreen
