@@ -43,7 +43,16 @@ const Hardware = (function () {
     gpu: { 1: { name: "Level 1 GPU", power: 100, label: "100%" } },
     ram: { 1: { name: "Level 1 RAM", label: "RAM L1" } },
     mobo: { 1: { name: "Level 1 Board", ramSlots: 3, label: "3 RAM slots" } },
-    disk: { 1: { name: "Level 1 Disk", gb: 20, label: "20 GB" } }
+    // disk sizes: level N = row N. Sold in the store as upgrades (src/store.js). Max = 1 TB.
+    disk: {
+      1: { name: "HDD 20 GB", gb: 20, label: "20 GB" },
+      2: { name: "HDD 32 GB", gb: 32, label: "32 GB" },
+      3: { name: "HDD 64 GB", gb: 64, label: "64 GB" },
+      4: { name: "SSD 128 GB", gb: 128, label: "128 GB" },
+      5: { name: "SSD 256 GB", gb: 256, label: "256 GB" },
+      6: { name: "SSD 512 GB", gb: 512, label: "512 GB" },
+      7: { name: "SSD 1 TB", gb: 1024, label: "1 TB" }
+    }
   };
 
   // ---- fill from the real parts database ----

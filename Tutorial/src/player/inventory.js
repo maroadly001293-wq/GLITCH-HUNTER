@@ -161,6 +161,14 @@ const Inventory = (function () {
       }
     },
 
+    // the store sells bigger disks: the new one replaces the installed one at once
+    upgradeDisk(level) {
+      if (!has("disk", level)) return fail("Unknown disk");
+      if (level <= Hardware.installed.disk) return fail("You already have this size or bigger");
+      Hardware.install("disk", level);
+      return done("Disk upgraded to " + Hardware.parts.disk[level].name);
+    },
+
     load: load
   };
 })();
