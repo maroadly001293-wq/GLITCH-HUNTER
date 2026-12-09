@@ -12,7 +12,6 @@ const Sandbox = (function () {
   const MAX_ALIVE = 50; // creatures alive at the same time (keeps the phone fast)
 
   const gameEl = document.getElementById("game");
-  const pauseEl = document.getElementById("pauseScreen");
   const resumeBtn = document.getElementById("resumeButton");
 
   let active = false;

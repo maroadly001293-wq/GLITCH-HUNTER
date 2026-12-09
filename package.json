@@ -4,6 +4,7 @@
   "private": true,
   "description": "Independent 2D Neon Arcade Survival Game by SMART COOKING",
   "scripts": {
-    "test": "node --test"
+    "start": "npx http-server -p 8080 -c-1",
+    "build-parts": "node parts/build-index.js"
   }
 }

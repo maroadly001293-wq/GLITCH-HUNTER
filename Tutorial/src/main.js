@@ -16,7 +16,6 @@ const joystick = document.getElementById("joystick");
 const joystickKnob = document.getElementById("joystickKnob");
 
 const joystickInput = { x: 0, y: 0, active: false };
-const PLAYER_SPEED = 240;
 const JOYSTICK_RADIUS = 36;
 
 let width = 0;
@@ -2400,89 +2399,6 @@ function drawBackground() {
   }
 }
 
-function drawCore(time, damaged = false) {
-  const pulse = 1 + Math.sin(time * 2.5) * 0.07;
-  const radius = 28 * pulse;
-
-  ctx.save();
-  ctx.translate(center.x, center.y);
-
-  ctx.shadowBlur = damaged ? 45 : 30;
-  ctx.shadowColor = "#39ff14";
-
-  ctx.strokeStyle = damaged ? "#fff" : "#39ff14";
-  ctx.lineWidth = 2;
-
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 1.7, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.rotate(time * 0.35);
-  ctx.strokeStyle = "#159b08";
-  ctx.lineWidth = 2;
-
-  ctx.strokeRect(-radius * 1.4, -radius * 1.4,
-                 radius * 2.8, radius * 2.8);
-
-  ctx.rotate(-time * 0.7);
-  ctx.fillStyle = damaged ? "#fff" : "#39ff14";
-  ctx.beginPath();
-  ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = "#001500";
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.48, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-function drawThreats(time) {
-  threats.forEach((threat, i) => {
-    const angle = threat.angle + time * threat.speed;
-    const x = center.x + Math.cos(angle) * threat.radius;
-    const y = center.y + Math.sin(angle) * threat.radius;
-
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle + time);
-
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = "#39ff14";
-
-    ctx.fillStyle = threat.type === 0 ? "#39ff14" :
-                    threat.type === 1 ? "#159b08" : "#aaff99";
-
-    if (threat.type === 0) {
-      ctx.fillRect(-threat.size, -threat.size,
-                   threat.size * 2, threat.size * 2);
-    } else if (threat.type === 1) {
-      ctx.beginPath();
-      ctx.moveTo(0, -threat.size * 1.5);
-      ctx.lineTo(threat.size, threat.size);
-      ctx.lineTo(-threat.size, threat.size);
-      ctx.closePath();
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.arc(0, 0, threat.size, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.restore();
-
-    if (mode === "menu") {
-      ctx.strokeStyle = "rgba(57,255,20,0.08)";
-      ctx.beginPath();
-      ctx.moveTo(center.x, center.y);
-      ctx.lineTo(x, y);
-      ctx.stroke();
-    }
-  });
-}
-
 function drawPlayer() {
   if (typeof OcFx !== "undefined" && mode === "game") OcFx.draw(ctx, player.x, player.y); // aura behind the ship
   ctx.save();
@@ -2511,20 +2427,6 @@ function drawPlayer() {
   ctx.restore();
 }
 
-function drawShockwave() {
-  if (shockwave <= 0) return;
-
-  ctx.save();
-  ctx.strokeStyle = `rgba(57,255,20,${shockwave / 160})`;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(center.x, center.y, 160 - shockwave, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-
-  shockwave -= 5;
-}
-
 function startGame() {
   if (mode !== "menu") return;
 
@@ -2539,35 +2441,6 @@ function startGame() {
 
   statusText.textContent = "CORE BREACH DETECTED";
   initCinematicScene();
-}
-
-function updateCinematic(dt) {
-  cinematicTime += dt;
-
-  if (cinematicTime < 1.4) {
-    cinematicMessage.textContent = "CORE CENTER";
-  } else if (cinematicTime < 2.8) {
-    cinematicMessage.textContent = "WARNING";
-    hitFlash = 0.3;
-  } else if (cinematicTime < 4.2) {
-    cinematicMessage.textContent = "CRITICAL DAMAGE";
-    hitFlash = 0.5;
-  } else if (cinematicTime < 5.4) {
-    cinematicMessage.textContent = "";
-    shockwave = Math.max(shockwave, 150);
-    player.visible = true;
-    player.x = center.x;
-    player.y = center.y;
-  } else if (cinematicTime < 7.1) {
-    cinematicMessage.textContent = "GET OVER HERE!!!";
-  } else {
-    cinematic.classList.add("hidden");
-    hud.classList.remove("hidden");
-    mode = "game";
-    player.visible = true;
-    resetRun();
-    statusText.textContent = "SURVIVAL ACTIVE";
-  }
 }
 
 function returnToMenu() {
