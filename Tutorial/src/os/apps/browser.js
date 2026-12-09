@@ -93,10 +93,7 @@ const BrowserSites = [
     title: "Store",
     words: ["shop", "parts", "buy", "hardware", "krept", "ram", "cpu", "gpu"],
     build(page, b) {
-      page.appendChild(b.el("div", "br-h", "Parts store"));
-      const w = typeof Wallet !== "undefined" ? Wallet.get() : 0;
-      page.appendChild(b.el("div", "br-card", "Your balance: " + w + " krept"));
-      page.appendChild(b.el("div", "br-card br-dim", "The shelves are still empty. The parts arrive in the next update."));
+      Store.buildPage(page, b);
     }
   },
   {
@@ -509,6 +506,7 @@ OSApps.register({
     const api = {
       go: go,
       hot: win.hot,
+      say: win.say,
       el: el,
       ago: ago,
       reload: reload,

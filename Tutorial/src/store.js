@@ -1,0 +1,264 @@
+// ===== STORE (Browser > glitch://store) =====
+// The shop page + the buying rules. Texts and prices live in src/store-data.js (STORE_DATA).
+// Needs: PartsDB (parts/), Hardware, Inventory, Wallet, BrowserNotify (browser.js).
+//   Store.buildPage(page, b)  fills the Browser page (b = the browser helper object)
+//   Store.check(type, part)   -> { ok, why }  can this part be bought right now?
+//   Store.buy(type, part)     -> { ok, msg }  spends krept and puts the part in the HDD/SSD storage
+// To add a category or reorder them, edit CATS. To add a part: add its JSON in /parts, run
+// node parts/build-index.js, then add its lines to STORE_DATA. Part pictures (optional):
+// assets/store/parts/<part id>.webp  (a missing picture is simply hidden).
+const Store = (function () {
+  const CATS = [
+    { type: "CPU", key: "cpu", title: "CPU", sub: "Processors", img: "assets/store/cat-cpu.jpg" },
+    { type: "GPU", key: "gpu", title: "GPU", sub: "Graphics cards", img: "assets/store/cat-gpu.jpg" },
+    { type: "Motherboard", key: "mobo", title: "MOTHERBOARD", sub: "Motherboards", img: "assets/store/cat-mobo.jpg" },
+    { type: "RAM", key: "ram", title: "RAM", sub: "Memory sticks", img: "assets/store/cat-ram.jpg" }
+  ];
+  const PART_IMG = "assets/store/parts/";
+  const SINGLE = { cpu: true, gpu: true, mobo: true }; // one copy is enough; RAM sticks can be bought again
+
+  function info(p) {
+    return (typeof STORE_DATA !== "undefined" && STORE_DATA[p.id]) || {};
+  }
+  function yearOf(p) {
+    return info(p).year || p.year || "";
+  }
+  function priceOf(p) {
+    const i = info(p);
+    if (typeof i.price === "number") return i.price;
+    if (p.game && typeof p.game.price === "number") return p.game.price;
+    return null;
+  }
+  function nameOf(cat, p) {
+    const row = Hardware.parts[cat.key] && Hardware.parts[cat.key][p.tier];
+    return row ? row.name : p.brand + " " + p.name;
+  }
+  function sizeOf(cat) {
+    return Inventory.sizeOf(cat.key);
+  }
+  function ownedCount(cat, p) {
+    return Inventory.owned().filter((o) => o.type === cat.key && o.level === p.tier).length;
+  }
+  function installedNow(cat, p) {
+    if (cat.key === "ram") return Inventory.ram().filter((l) => l === p.tier).length;
+    return Hardware.installed[cat.key] === p.tier ? 1 : 0;
+  }
+  function partsOf(cat) {
+    return typeof PartsDB !== "undefined" ? PartsDB.byType(cat.type) : [];
+  }
+
+  // Can this part be bought right now? Storage is checked first: no room = no purchase.
+  function check(cat, p) {
+    if (!Hardware.parts[cat.key] || !Hardware.parts[cat.key][p.tier]) return { ok: false, why: "This part is not in the game yet" };
+    if (SINGLE[cat.key] && (installedNow(cat, p) || ownedCount(cat, p))) return { ok: false, why: "You already have this part" };
+    const need = sizeOf(cat);
+    const free = Inventory.free();
+    if (free < need) return { ok: false, why: "NOT ENOUGH STORAGE: needs " + need + " GB, only " + free + " GB free" };
+    const price = priceOf(p);
+    if (price === null) return { ok: false, why: "The price is not set yet" };
+    if (!Wallet.can(price)) return { ok: false, why: "NOT ENOUGH KREPT: " + (price - Wallet.get()) + " more needed" };
+    return { ok: true, why: "" };
+  }
+
+  // Spend and add in one go: if the part cannot be stored, the krept is given back.
+  function buy(cat, p) {
+    const c = check(cat, p);
+    if (!c.ok) return { ok: false, msg: c.why };
+    const price = priceOf(p);
+    if (price > 0 && !Wallet.spend(price)) return { ok: false, msg: "NOT ENOUGH KREPT" };
+    const r = Inventory.add(cat.key, p.tier);
+    if (!r.ok) {
+      if (price > 0) Wallet.add(price);
+      return { ok: false, msg: r.msg };
+    }
+    const name = nameOf(cat, p);
+    if (typeof BrowserNotify !== "undefined") BrowserNotify.push("Bought " + name + " (" + sizeOf(cat) + " GB). It is waiting in build.exe.");
+    return { ok: true, msg: "Bought " + name };
+  }
+
+  function buildPage(page, b) {
+    const el = b.el;
+    page.classList.add("st-page");
+    page.appendChild(el("div", "br-h", "Parts store"));
+
+    // ---- wallet + storage bar ----
+    const bar = el("div", "br-card st-wallet");
+    const wl = el("div", "st-w");
+    wl.appendChild(el("small", "br-dim", "WALLET"));
+    const wv = el("b", "st-wv", "");
+    wl.appendChild(wv);
+    const dl = el("div", "st-w st-wr");
+    dl.appendChild(el("small", "br-dim", "HDD/SSD STORAGE"));
+    const dv = el("b", "st-dv", "");
+    dl.appendChild(dv);
+    bar.appendChild(wl);
+    bar.appendChild(dl);
+    page.appendChild(bar);
+    function refreshBar() {
+      wv.textContent = Wallet.get() + " krept";
+      dv.textContent = Inventory.used() + " / " + Inventory.capacity() + " GB";
+    }
+    refreshBar();
+    const onWallet = () => refreshBar();
+    Wallet.on(onWallet);
+
+    // ---- the four category slots ----
+    const lists = {};
+    const rowsOf = {};
+    let openCat = null;
+    let pop = null;
+    let frozen = [];
+    let lockedScroll = null;
+
+    function setOpen(key) {
+      openCat = openCat === key ? null : key;
+      CATS.forEach((c) => lists[c.key].classList.toggle("st-open", c.key === openCat));
+    }
+
+    function renderRows(cat) {
+      const list = lists[cat.key];
+      list.innerHTML = "";
+      partsOf(cat).forEach((p) => {
+        const row = el("div", "st-row");
+        const img = document.createElement("img");
+        img.className = "st-thumb";
+        img.alt = "";
+        img.src = PART_IMG + p.id + ".webp";
+        img.addEventListener("error", () => img.classList.add("st-nopic"));
+        row.appendChild(img);
+        const t = el("div", "st-rt");
+        t.appendChild(el("b", "", nameOf(cat, p)));
+        t.appendChild(el("small", "br-dim", yearOf(p) + "  |  " + sizeOf(cat) + " GB"));
+        row.appendChild(t);
+        const inst = installedNow(cat, p);
+        const own = ownedCount(cat, p);
+        let tag = "";
+        if (inst && own) tag = "IN USE +" + own;
+        else if (inst) tag = "IN USE";
+        else if (own) tag = own > 1 ? "OWNED x" + own : "OWNED";
+        if (tag) row.appendChild(el("span", "st-tag", tag));
+        b.hot(row, () => openDetail(cat, p));
+        list.appendChild(row);
+      });
+    }
+
+    CATS.forEach((cat) => {
+      const box = el("div", "st-cat");
+      const head = el("div", "st-head");
+      head.appendChild(el("div", "st-title", cat.title));
+      const im = document.createElement("img");
+      im.className = "st-catimg";
+      im.alt = "";
+      im.src = cat.img;
+      head.appendChild(im);
+      head.appendChild(el("small", "st-count br-dim", partsOf(cat).length + " parts  \u25BE"));
+      b.hot(head, () => setOpen(cat.key));
+      box.appendChild(head);
+      const list = el("div", "st-list");
+      lists[cat.key] = list;
+      box.appendChild(list);
+      page.appendChild(box);
+      rowsOf[cat.key] = true;
+      renderRows(cat);
+    });
+
+    // ---- the small details window: Cancel / Enter ----
+    function freeze() {
+      frozen = [];
+      b.root.querySelectorAll(".os-hot").forEach((e) => {
+        if (pop && pop.contains(e)) return;
+        e.classList.remove("os-hot");
+        frozen.push(e);
+      });
+    }
+    function thaw() {
+      frozen.forEach((e) => e.classList.add("os-hot"));
+      frozen = [];
+    }
+    function closeDetail() {
+      if (!pop) return;
+      pop.remove();
+      pop = null;
+      thaw();
+      if (lockedScroll) {
+        lockedScroll.el.style.overflow = lockedScroll.was;
+        lockedScroll = null;
+      }
+    }
+
+    function openDetail(cat, p) {
+      closeDetail();
+      const d = info(p);
+      const need = sizeOf(cat);
+      const price = priceOf(p);
+
+      pop = el("div", "st-ov");
+      const sc = b.root.parentElement; // the scrolling window body
+      if (sc) {
+        pop.style.top = sc.scrollTop + "px";
+        pop.style.height = sc.clientHeight + "px";
+        lockedScroll = { el: sc, was: sc.style.overflow };
+        sc.style.overflow = "hidden";
+      }
+      const card = el("div", "st-pop");
+      card.appendChild(el("div", "st-pt", nameOf(cat, p)));
+      card.appendChild(el("small", "br-dim", cat.sub + "  |  " + yearOf(p)));
+      const big = document.createElement("img");
+      big.className = "st-bigpic";
+      big.alt = "";
+      big.src = PART_IMG + p.id + ".webp";
+      big.addEventListener("error", () => big.classList.add("st-nopic"));
+      card.appendChild(big);
+      if (d.desc) card.appendChild(el("div", "st-desc", d.desc));
+      if (d.joke) card.appendChild(el("div", "st-joke", "\u201C" + d.joke + "\u201D"));
+
+      const facts = el("div", "st-facts");
+      const free = Inventory.free();
+      const fSize = el("div", "st-fact" + (free < need ? " st-bad" : ""));
+      fSize.appendChild(el("small", "br-dim", "STORAGE"));
+      fSize.appendChild(el("b", "", need + " GB  (" + free + " free)"));
+      const fPrice = el("div", "st-fact");
+      fPrice.appendChild(el("small", "br-dim", "PRICE"));
+      fPrice.appendChild(el("b", "", price === null ? "soon" : price + " krept"));
+      facts.appendChild(fSize);
+      facts.appendChild(fPrice);
+      card.appendChild(facts);
+
+      const msg = el("div", "st-msg", "");
+      const c0 = check(cat, p);
+      if (!c0.ok) msg.textContent = c0.why;
+      card.appendChild(msg);
+
+      const row = el("div", "br-row st-btns");
+      const cancel = el("div", "br-btn", "Cancel");
+      const enter = el("div", "br-btn st-enter" + (c0.ok ? "" : " st-off"), "Enter");
+      b.hot(cancel, closeDetail);
+      b.hot(enter, () => {
+        const r = buy(cat, p);
+        if (r.ok) {
+          closeDetail();
+          renderRows(cat);
+          refreshBar();
+          if (b.say) b.say("PURCHASED", 1800);
+        } else {
+          msg.textContent = r.msg;
+          if (b.say) b.say(r.msg, 2400);
+        }
+      });
+      row.appendChild(cancel);
+      row.appendChild(enter);
+      card.appendChild(row);
+      pop.appendChild(card);
+      b.root.appendChild(pop);
+      freeze();
+    }
+
+    // leaving the page: close the window, stop listening to the wallet
+    b.onLeave(() => {
+      closeDetail();
+      Wallet.off(onWallet);
+    });
+  }
+
+  return { buildPage: buildPage, check: check, buy: buy, cats: CATS };
+})();
