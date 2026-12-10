@@ -102,6 +102,16 @@ const BrowserSites = [
     words: ["raid", "missions", "map", "maps", "chrome", "play", "mission", "gameplay"],
     build(page, b) {
       page.appendChild(b.el("div", "br-h", "Raid center"));
+      if (typeof Compat !== "undefined") {
+        const bt = Compat.boot();
+        if (!bt.ok) {
+          const w = b.el("div", "br-card st-nofit-card");
+          w.appendChild(b.el("b", "", "YOUR PC WILL NOT BOOT"));
+          bt.problems.slice(0, 3).forEach((pr) => w.appendChild(b.el("small", "br-dim", pr)));
+          w.appendChild(b.el("small", "br-dim", "Fix it in My Computer > build.exe before entering a raid."));
+          page.appendChild(w);
+        }
+      }
       const raids = typeof Raid !== "undefined" ? Raid.list() : [];
       if (!raids.length) {
         page.appendChild(b.el("div", "br-card br-dim", "No raids are open yet."));

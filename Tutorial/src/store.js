@@ -18,7 +18,8 @@ const Store = (function () {
     { type: "Disk", key: "disk", title: "HDD / SSD", sub: "Storage disks", img: null }
   ];
   const PART_IMG = "assets/store/parts/";
-  const SINGLE = { cpu: true, gpu: true, mobo: true }; // one copy is enough; RAM sticks can be bought again
+  const SINGLE = {}; // no limit: any part can be bought again and again (free HDD/SSD space is the only limit)
+  const SELL_RATE = 0.5; // selling gives back this share of the price (so buying and selling is never a money machine)
 
   function info(p) {
     return (typeof STORE_DATA !== "undefined" && STORE_DATA[p.id]) || {};
@@ -58,7 +59,7 @@ const Store = (function () {
         .sort((a, b) => a - b)
         .map((l) => {
           const r = Hardware.parts.disk[l];
-          return { id: "disk-" + r.gb + "gb", type: "Disk", tier: l, brand: "", name: r.name, year: null, gb: r.gb };
+          return { id: "disk-" + r.gb + "gb", type: "Disk", tier: l, brand: "", name: r.name, year: null, gb: r.gb, img: r.img };
         });
     }
     return typeof PartsDB !== "undefined" ? PartsDB.byType(cat.type) : [];
@@ -94,6 +95,14 @@ const Store = (function () {
       BrowserNotify.push(isDisk(cat) ? "Disk upgraded: " + name + " (" + p.gb + " GB total)." : "Bought " + name + " (" + sizeOf(cat) + " GB). It is waiting in build.exe.");
     }
     return { ok: true, msg: "Bought " + name };
+  }
+
+  // what the store pays for a part (key = "cpu" | "gpu" | "mobo" | "ram", level = tier)
+  function sellPrice(key, level) {
+    const row = Hardware.parts[key] && Hardware.parts[key][level];
+    const p = row && row.part;
+    const price = p ? priceOf(p) : null;
+    return price ? Math.floor(price * SELL_RATE) : 0;
   }
 
   function buildPage(page, b) {
@@ -140,10 +149,13 @@ const Store = (function () {
       list.innerHTML = "";
       partsOf(cat).forEach((p) => {
         const row = el("div", "st-row");
-        row.appendChild(PartArt.box(p.id, "pa-thumb", false)); // small picture with the glow of its rarity
+        row.appendChild(PartArt.box(p.id, "pa-thumb", false, p.img)); // small picture with the glow of its rarity
         const t = el("div", "st-rt");
         t.appendChild(el("b", "", nameOf(cat, p)));
         t.appendChild(el("small", "br-dim", yearOf(p) + "  |  " + (isDisk(cat) ? "capacity " + p.gb + " GB" : sizeOf(cat) + " GB")));
+        if (!isDisk(cat) && typeof Compat !== "undefined" && !Compat.partFits(cat.key, p.tier).ok) {
+          t.appendChild(el("small", "st-nofit", "DOES NOT FIT YOUR PC"));
+        }
         row.appendChild(t);
         const inst = installedNow(cat, p);
         const own = ownedCount(cat, p);
@@ -228,7 +240,7 @@ const Store = (function () {
         sub.appendChild(el("span", "pa-name pa-" + PartArt.rarityOf(p.id), PartArt.rarityName(p.id)));
       }
       card.appendChild(sub);
-      card.appendChild(PartArt.box(p.id, "pa-big", true)); // the big picture: under the name, above the text and the joke
+      card.appendChild(PartArt.box(p.id, "pa-big", true, p.img)); // the big picture: under the name, above the text and the joke
       if (d.desc) card.appendChild(el("div", "st-desc", d.desc));
       if (d.joke) card.appendChild(el("div", "st-joke", "\u201C" + d.joke + "\u201D"));
 
@@ -242,8 +254,19 @@ const Store = (function () {
       fPrice.appendChild(el("b", "", price === null ? "soon" : price + " krept"));
       facts.appendChild(fSize);
       facts.appendChild(fPrice);
+      if (!isDisk(cat) && price) {
+        const fSell = el("div", "st-fact");
+        fSell.appendChild(el("small", "br-dim", "SELLS FOR"));
+        fSell.appendChild(el("b", "", sellPrice(cat.key, p.tier) + " krept"));
+        facts.appendChild(fSell);
+      }
       card.appendChild(facts);
 
+      if (!isDisk(cat) && typeof Compat !== "undefined") {
+        // buying is always allowed (you may buy for a future build); this only tells the truth about your PC today
+        const fit = Compat.partFits(cat.key, p.tier);
+        card.appendChild(el("div", "st-fit " + (fit.ok ? "st-fit-ok" : "st-fit-bad"), fit.ok ? "FITS YOUR PC" : "DOES NOT FIT YOUR PC: " + fit.why));
+      }
       const msg = el("div", "st-msg", "");
       const c0 = check(cat, p);
       if (!c0.ok) msg.textContent = c0.why;
@@ -280,5 +303,5 @@ const Store = (function () {
     });
   }
 
-  return { buildPage: buildPage, check: check, buy: buy, cats: CATS };
+  return { buildPage: buildPage, check: check, buy: buy, sellPrice: sellPrice, SELL_RATE: SELL_RATE, cats: CATS };
 })();

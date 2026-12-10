@@ -1,7 +1,7 @@
 // ===== PART ART: pictures, rarity glow and the info card of a hardware part =====
 // Used by the Browser store, build.exe (storage + slots) and the Sandbox parts panel.
 //   PartArt.rarityOf(partId)       -> "common" | "uncommon" | "rare" | "epic" | "brilliant" | "legendary"
-//   PartArt.box(partId, cls, big)  -> a picture box with the glow of its rarity (null if no id).
+//   PartArt.box(partId, cls, big, imgId)  -> a picture box with the glow of its rarity (null if no id).
 //                                     big = true loads the large picture, otherwise the small one.
 //   PartArt.card(type, level)      -> the info card (type = "cpu" | "gpu" | "ram" | "mobo", level = tier)
 //   PartArt.longPress(el, fn)      -> plain DOM long press (Sandbox). PartArt.wasHeld(el) ignores the click after it.
@@ -35,13 +35,13 @@ const PartArt = (function () {
     return LEVELS[r] ? r : "common";
   }
 
-  function box(id, cls, big) {
+  function box(id, cls, big, imgId) {
     if (!id) return null;
     const el = h("div", "pa-box pa-" + rarityOf(id) + (cls ? " " + cls : ""));
     const img = document.createElement("img");
     img.alt = "";
     img.draggable = false;
-    img.src = DIR + (big ? "" : "t/") + id + ".webp";
+    img.src = DIR + (big ? "" : "t/") + (imgId || id) + ".webp"; // imgId: the picture file when it is not named like the part (disks)
     img.addEventListener("error", () => el.classList.add("pa-none"));
     el.appendChild(img);
     return el;

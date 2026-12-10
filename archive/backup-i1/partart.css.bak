@@ -1,0 +1,88 @@
+/* Part pictures + rarity glow + info card (src/partart.js). Loaded after os.css / store.css / main.css.
+   COMMON: no glow | UNCOMMON: pale green | RARE: blue | EPIC: glittering purple
+   BRILLIANT: strong gold | LEGENDARY: very strong red that pulses and sends out ripples.
+   Only EPIC, BRILLIANT and LEGENDARY move (transform/opacity only, light on a phone). */
+.pa-common { --rb: #8fa88f; --rc: transparent; }
+.pa-uncommon { --rb: #4be36a; --rc: rgba(75, 227, 106, .34); }
+.pa-rare { --rb: #2aa0ff; --rc: rgba(42, 160, 255, .62); }
+.pa-epic { --rb: #b44cff; --rc: rgba(180, 76, 255, .72); }
+.pa-brilliant { --rb: #ffcc33; --rc: rgba(255, 204, 51, .95); }
+.pa-legendary { --rb: #ff2d4d; --rc: rgba(255, 45, 77, .98); }
+
+.pa-box { position: relative; display: flex; align-items: center; justify-content: center; --gl: 8px; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.pa-box img { position: relative; z-index: 1; display: block; max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+.pa-box::before { content: ""; position: absolute; inset: calc(var(--gl) * -1); z-index: 0; border-radius: 14px; pointer-events: none; background: radial-gradient(closest-side, var(--rc) 0%, transparent 100%); }
+.pa-box.pa-common::before { display: none; }
+.pa-box.pa-uncommon::before { opacity: .8; }
+.pa-box.pa-none { display: none; }
+
+/* EPIC: glitter */
+.pa-box.pa-epic::before { animation: pa-breathe 2.4s ease-in-out infinite; }
+.pa-box.pa-epic::after { content: ""; position: absolute; inset: -3px; z-index: 2; pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 24%, #fff 0 1.4px, transparent 2.6px),
+    radial-gradient(circle at 86% 16%, #ecd0ff 0 1.4px, transparent 2.6px),
+    radial-gradient(circle at 72% 84%, #fff 0 1.4px, transparent 2.6px),
+    radial-gradient(circle at 24% 80%, #dcb0ff 0 1.4px, transparent 2.6px),
+    radial-gradient(circle at 52% 6%, #fff 0 1px, transparent 2.2px);
+  animation: pa-twinkle 1.7s ease-in-out infinite; }
+
+/* BRILLIANT: strong gold, glints */
+.pa-box.pa-brilliant { filter: drop-shadow(0 0 4px rgba(255, 204, 51, .8)); }
+.pa-box.pa-brilliant::before { animation: pa-breathe 2s ease-in-out infinite; }
+.pa-box.pa-brilliant::after { content: ""; position: absolute; inset: -3px; z-index: 2; pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 30%, #fff8cf 0 1.6px, transparent 3px),
+    radial-gradient(circle at 80% 70%, #fff8cf 0 1.6px, transparent 3px),
+    radial-gradient(circle at 60% 12%, #fff 0 1.2px, transparent 2.4px);
+  animation: pa-twinkle 1.3s ease-in-out infinite; }
+
+/* LEGENDARY: very strong red, pulses, ripples */
+.pa-box.pa-legendary { filter: drop-shadow(0 0 5px rgba(255, 45, 77, .85)); }
+.pa-box.pa-legendary::before { animation: pa-pulse 1.8s ease-in-out infinite; }
+.pa-box.pa-legendary::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border: 2px solid rgba(255, 45, 77, .8); border-radius: 12px; animation: pa-ripple 2.2s ease-out infinite; }
+
+@keyframes pa-breathe { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes pa-twinkle { 0%, 100% { opacity: .12; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes pa-pulse { 0%, 100% { opacity: .7; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.14); } }
+@keyframes pa-ripple { 0% { opacity: .85; transform: scale(1); } 100% { opacity: 0; transform: scale(1.42); } }
+@media (prefers-reduced-motion: reduce) { .pa-box::before, .pa-box::after { animation: none !important; } }
+
+/* ---------- the info card ---------- */
+.pa-ov { position: absolute; left: 0; right: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(0, 0, 0, .74); }
+.pa-ov-game { top: 0; bottom: 0; z-index: 20; }
+.pa-card { width: 100%; max-width: 340px; max-height: 100%; overflow-y: auto; padding: 12px; font-family: monospace; text-align: left; color: #cfeedd; background: #07110c; border: 1px solid var(--rb); border-radius: 10px; box-shadow: 0 0 18px var(--rc); }
+.pa-ct { color: var(--rb); font-size: 14px; font-weight: 700; line-height: 1.25; }
+.pa-meta { margin-top: 3px; color: #8fa88f; font-size: 10px; letter-spacing: 1px; }
+.pa-name { color: var(--rb); font-weight: 700; }
+.pa-card .pa-big { width: 100%; height: 118px; margin: 14px 0 12px; --gl: 12px; }
+.pa-spec { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid #16301f; font-size: 11px; }
+.pa-spec span { color: #8fa88f; letter-spacing: 1px; }
+.pa-spec b { color: #e6fff0; text-align: right; }
+.pa-desc { margin-top: 8px; font-size: 11px; line-height: 1.35; }
+.pa-joke { margin-top: 6px; color: #39ff14; font-size: 11px; font-style: italic; }
+.pa-close { margin-top: 10px; padding: 8px; text-align: center; color: #39ff14; font-size: 12px; font-weight: 700; letter-spacing: 2px; border: 1px solid #159b08; border-radius: 6px; cursor: pointer; }
+.pa-close.os-hover { background: rgba(57, 255, 20, .18); }
+
+/* ---------- Browser > Store ---------- */
+.st-row .pa-box { flex: none; width: 46px; height: 46px; --gl: 5px; }
+.st-pop .pa-big { width: 100%; height: 110px; margin: 12px 0 6px; --gl: 10px; }
+.st-pop .pa-name { font-size: 11px; letter-spacing: 1px; }
+
+/* ---------- build.exe: slots and storage ---------- */
+.bd-slot .pa-box { width: 100%; height: 34px; margin: 2px 0; --gl: 4px; }
+.bd-slot.bd-ram .pa-box { height: 16px; }
+.bd .bd-part { position: relative; height: 66px; padding: 3px; gap: 2px; align-items: center; justify-content: flex-start; overflow: visible; background: #0b1410; border: 2px solid #34475f; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.bd .bd-part .pa-box { width: 100%; height: 46px; --gl: 6px; }
+.bd .bd-part .bd-lab { max-width: 100%; overflow: hidden; color: #bfe9c8; font-size: 8px; line-height: 1; white-space: nowrap; text-overflow: ellipsis; }
+.bd .bd-part.bd-sel { border-color: #39ff14; box-shadow: 0 0 8px #39ff14; }
+.bd .bd-part.bd-ram .pa-box img { width: 46px; height: auto; max-width: none; max-height: none; transform: rotate(90deg); }
+.bd-cells { align-items: start; }
+
+/* ---------- Sandbox > PARTS ---------- */
+.sbx-slot .pa-box { width: 100%; height: 30px; margin: 3px 0; --gl: 4px; }
+.sbx-slot.sbx-ram .pa-box { height: 14px; }
+.sbx-part { display: flex; flex-direction: column; align-items: stretch; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.sbx-part .pa-box { width: 100%; height: 54px; margin-bottom: 8px; --gl: 8px; }
+.sbx-part.sbx-ramp .pa-box { height: 24px; }
+.sbx-rar { display: block; margin-top: 2px; font-size: 8px; letter-spacing: 1px; font-weight: 700; color: var(--rb); }

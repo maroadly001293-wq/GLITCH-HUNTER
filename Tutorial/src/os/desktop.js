@@ -631,7 +631,17 @@ const OS = (function () {
         '<div class="os-locked"><div class="os-lock">ACCESS LOCKED</div><div></div></div>';
       body.querySelector(".os-locked div:last-child").textContent = def.lockedText || "";
     } else {
-      def.open(api, { result: result, fight: startFight, sandbox: startSandboxRun, raid: startRaidRun, openApp: openApp });
+      def.open(api, {
+        result: result,
+        fight: (id) => {
+          if (bootOk()) startFight(id);
+        },
+        sandbox: startSandboxRun,
+        raid: (id) => {
+          if (bootOk()) startRaidRun(id);
+        },
+        openApp: openApp
+      });
     }
 
     winsEl.appendChild(el);
@@ -658,6 +668,15 @@ const OS = (function () {
     closeConfirm();
     hideBubble();
     startRaid(raidId);
+  }
+
+  // the real PC must work (src/compat.js) before a raid or a boss fight. The sandbox zone is free.
+  function bootOk() {
+    if (typeof Compat === "undefined") return true;
+    const b = Compat.boot();
+    if (b.ok) return true;
+    say("THE PC WILL NOT BOOT: " + b.problems[0] + ". FIX IT IN build.exe", 4800);
+    return false;
   }
 
   // cmd.exe code "hot-banana": leave the desktop and open the sandbox zone

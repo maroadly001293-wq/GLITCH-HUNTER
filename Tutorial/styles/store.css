@@ -31,3 +31,12 @@
 .st-enter { background: var(--ac); border-color: var(--ac); color: var(--oc); font-weight: 700; }
 .st-enter.st-off { background: var(--bg); border-color: var(--ln); color: var(--sb); }
 .st-ph { display: flex; align-items: center; justify-content: center; height: 120px; color: var(--ac); font-size: 22px; letter-spacing: 4px; background: repeating-linear-gradient(0deg, rgba(57,255,20,.07) 0 2px, transparent 2px 8px), var(--bg); }
+
+/* ---------- compatibility hints ---------- */
+.st-nofit { display: block; color: var(--dg); font-size: 10px; letter-spacing: .5px; }
+.st-fit { margin-top: 8px; padding: 6px 8px; border-radius: 6px; font-size: 11px; line-height: 1.3; }
+.st-fit-ok { color: var(--ac); border: 1px solid var(--ac); }
+.st-fit-bad { color: var(--dg); border: 1px solid var(--dg); }
+.st-nofit-card { border-color: var(--dg); }
+.st-nofit-card b { color: var(--dg); }
+.st-nofit-card small { display: block; margin-top: 3px; }

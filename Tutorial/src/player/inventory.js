@@ -87,6 +87,8 @@ const Inventory = (function () {
         if (part.type !== "ram") return fail("This slot takes RAM only");
         const i = Number(slot.slice(3));
         if (i >= ramSlots()) return fail("Locked: needs a board with more RAM slots");
+        const fits = Compat.canInstall(slot, part.level); // real rules: DDR generation, CPU memory controller, board limit
+        if (!fits.ok) return fail(fits.why);
         const old = ram[i];
         ram[i] = part.level;
         owned.splice(index, 1);
@@ -95,6 +97,12 @@ const Inventory = (function () {
       }
 
       if (part.type !== slot) return fail("That part does not fit here");
+      if (slot === "cpu" || slot === "gpu") {
+        // real rules: socket + CPU family, AGP / PCIe slot and voltage. (A new BOARD is always allowed:
+        // the parts that do not fit it turn red and the PC will not boot until they are replaced.)
+        const fits = Compat.canInstall(slot, part.level);
+        if (!fits.ok) return fail(fits.why);
+      }
       const old = Hardware.installed[slot];
 
       if (slot === "mobo") {
@@ -129,6 +137,20 @@ const Inventory = (function () {
       owned.push({ type: "ram", level: ram[i] });
       ram[i] = 0;
       return done("RAM removed");
+    },
+
+    // sell a part from the storage (an installed part must be taken out first). The store pays
+    // Store.SELL_RATE of its price. Not possible inside the sandbox zone (nothing there is saved).
+    sell(index) {
+      if (snap) return fail("Nothing can be sold inside the sandbox zone");
+      const p = owned[index];
+      if (!p) return fail("Select a part first");
+      const info = Hardware.parts[p.type][p.level];
+      const value = typeof Store !== "undefined" ? Store.sellPrice(p.type, p.level) : 0;
+      owned.splice(index, 1);
+      save();
+      if (value > 0 && typeof Wallet !== "undefined") Wallet.add(value);
+      return { ok: true, msg: "Sold " + info.name, krept: value };
     },
 
     // ---- sandbox zone (src/sandbox.js): free changes that are NEVER saved ----

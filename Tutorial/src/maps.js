@@ -52,3 +52,18 @@ GameMaps.register({
     { x: 150, y: 1740 }, { x: 1350, y: 1740 }
   ]
 });
+// The-Terminal: the VOID map, the same space as the tutorial (see drawBackground() in main.js):
+// black, a faint neon-green grid, no walls and no border. It has no size: the camera follows the ship forever.
+// Nothing uses it yet (no raid points to it); it is here so the next stage can.
+GameMaps.register({
+  id: "the-terminal",
+  name: "The-Terminal",
+  type: "void",
+  width: null,
+  height: null,
+  start: { x: 0, y: 0 },
+  entry: null,
+  walls: [],
+  spawns: [],
+  grid: { spacing: 38, color: "rgba(30, 120, 30, 0.10)", background: "#000" }
+});

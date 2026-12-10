@@ -1,0 +1,33 @@
+/* Browser > Store page (src/store.js). Uses the browser colors (.br variables in os.css). */
+.st-wallet { display: flex; justify-content: space-between; gap: 10px; }
+.st-w { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.st-wr { text-align: right; }
+.st-wv { color: var(--ac); font-size: 16px; }
+.st-cat { margin-bottom: 12px; border: 1px solid var(--ln); border-radius: 8px; background: var(--sf); overflow: hidden; }
+.st-head { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+.st-title { color: var(--ac); font-size: 15px; font-weight: 700; letter-spacing: 2px; }
+.st-catimg { display: block; width: 100%; height: 120px; object-fit: cover; border-radius: 6px; border: 1px solid var(--ln); }
+.st-count { text-align: right; }
+.st-list { display: none; border-top: 1px solid var(--ln); }
+.st-list.st-open { display: block; }
+.st-row { display: flex; align-items: center; gap: 8px; padding: 9px 8px; border-bottom: 1px solid var(--ln); }
+.st-row:last-child { border-bottom: 0; }
+.st-thumb { flex: none; width: 40px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid var(--ln); }
+.st-nopic { display: none; }
+.st-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.st-tag { flex: none; padding: 2px 6px; border: 1px solid var(--ac); border-radius: 4px; color: var(--ac); font-size: 10px; }
+.st-ov { position: absolute; left: 0; right: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(0, 0, 0, .72); }
+.st-pop { width: 100%; max-width: 360px; max-height: 100%; overflow: hidden; padding: 12px; border: 1px solid var(--ac); border-radius: 10px; background: var(--sf); box-shadow: 0 0 18px rgba(57, 255, 20, .25); }
+.st-pt { margin-bottom: 2px; color: var(--ac); font-size: 15px; font-weight: 700; }
+.st-bigpic { display: block; width: 100%; max-height: 110px; margin: 8px 0 0; object-fit: cover; border-radius: 6px; border: 1px solid var(--ln); }
+.st-desc { margin-top: 8px; }
+.st-joke { margin-top: 6px; color: var(--ac); font-style: italic; }
+.st-facts { display: flex; gap: 8px; margin-top: 10px; }
+.st-fact { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border: 1px solid var(--ln); border-radius: 6px; background: var(--bg); }
+.st-fact.st-bad { border-color: var(--dg); }
+.st-fact.st-bad b { color: var(--dg); }
+.st-msg { min-height: 16px; margin-top: 8px; color: var(--dg); font-size: 12px; }
+.st-btns { margin-top: 6px; }
+.st-enter { background: var(--ac); border-color: var(--ac); color: var(--oc); font-weight: 700; }
+.st-enter.st-off { background: var(--bg); border-color: var(--ln); color: var(--sb); }
+.st-ph { display: flex; align-items: center; justify-content: center; height: 120px; color: var(--ac); font-size: 22px; letter-spacing: 4px; background: repeating-linear-gradient(0deg, rgba(57,255,20,.07) 0 2px, transparent 2px 8px), var(--bg); }
