@@ -5,8 +5,9 @@
 //   Store.check(type, part)   -> { ok, why }  can this part be bought right now?
 //   Store.buy(type, part)     -> { ok, msg }  spends krept and puts the part in the HDD/SSD storage
 // To add a category or reorder them, edit CATS. To add a part: add its JSON in /parts, run
-// node parts/build-index.js, then add its lines to STORE_DATA. Part pictures (optional):
-// assets/store/parts/<part id>.webp  (a missing picture is simply hidden).
+// node parts/build-index.js, then add its lines to STORE_DATA (with a rarity). Part pictures (optional):
+// assets/store/parts/<part id>.webp (big) and assets/store/parts/t/<part id>.webp (small); a missing picture is hidden.
+// The picture and its rarity glow are drawn by src/partart.js.
 const Store = (function () {
   const CATS = [
     { type: "CPU", key: "cpu", title: "CPU", sub: "Processors", img: "assets/store/cat-cpu.jpg" },
@@ -139,12 +140,7 @@ const Store = (function () {
       list.innerHTML = "";
       partsOf(cat).forEach((p) => {
         const row = el("div", "st-row");
-        const img = document.createElement("img");
-        img.className = "st-thumb";
-        img.alt = "";
-        img.src = PART_IMG + p.id + ".webp";
-        img.addEventListener("error", () => img.classList.add("st-nopic"));
-        row.appendChild(img);
+        row.appendChild(PartArt.box(p.id, "pa-thumb", false)); // small picture with the glow of its rarity
         const t = el("div", "st-rt");
         t.appendChild(el("b", "", nameOf(cat, p)));
         t.appendChild(el("small", "br-dim", yearOf(p) + "  |  " + (isDisk(cat) ? "capacity " + p.gb + " GB" : sizeOf(cat) + " GB")));
@@ -226,13 +222,13 @@ const Store = (function () {
       }
       const card = el("div", "st-pop");
       card.appendChild(el("div", "st-pt", nameOf(cat, p)));
-      card.appendChild(el("small", "br-dim", cat.sub + "  |  " + yearOf(p)));
-      const big = document.createElement("img");
-      big.className = "st-bigpic";
-      big.alt = "";
-      big.src = PART_IMG + p.id + ".webp";
-      big.addEventListener("error", () => big.classList.add("st-nopic"));
-      card.appendChild(big);
+      const sub = el("small", "br-dim", cat.sub + "  |  " + yearOf(p));
+      if (!isDisk(cat)) {
+        sub.appendChild(document.createTextNode("  |  "));
+        sub.appendChild(el("span", "pa-name pa-" + PartArt.rarityOf(p.id), PartArt.rarityName(p.id)));
+      }
+      card.appendChild(sub);
+      card.appendChild(PartArt.box(p.id, "pa-big", true)); // the big picture: under the name, above the text and the joke
       if (d.desc) card.appendChild(el("div", "st-desc", d.desc));
       if (d.joke) card.appendChild(el("div", "st-joke", "\u201C" + d.joke + "\u201D"));
 

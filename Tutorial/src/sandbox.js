@@ -6,6 +6,7 @@
 //   * NOTHING is saved here: krept, records, the real build and the tutorial flag stay untouched,
 //     and the real build is put back when you leave
 // The arena is the map Sloume-A (Raid.begin without waves), so the raid enemies and THE-WORM work here.
+// PARTS shows every part as a picture with the glow of its rarity (src/partart.js); HOLD a part for its info card.
 // Needs from main.js: spawnBug(tier), spawnSpecial(kind), sandboxBoss(id), sandboxWorm(), sandboxClear(), bugs,
 // resumeGame(), refreshHardwareHud(). Needs Inventory.sandbox*() from src/player/inventory.js.
 const Sandbox = (function () {
@@ -65,9 +66,32 @@ const Sandbox = (function () {
     panel.scrollTop = 0;
   }
   function closePanel() {
+    closeInfo();
     panel.classList.remove("sbx-on");
     panel.innerHTML = "";
     msg = "";
+  }
+
+  // ---- the info card of a part (hold it) ----
+  let infoEl = null;
+  let infoAt = 0;
+  function closeInfo() {
+    if (infoEl) {
+      infoEl.remove();
+      infoEl = null;
+    }
+  }
+  function openInfo(type, level) {
+    closeInfo();
+    infoEl = h("div", "pa-ov pa-ov-game");
+    const card = PartArt.card(type, level);
+    card.appendChild(btn("CLOSE", closeInfo, "sbx-wide"));
+    infoEl.appendChild(card);
+    infoEl.addEventListener("click", (e) => {
+      if (e.target === infoEl && performance.now() - infoAt > 400) closeInfo();
+    });
+    infoAt = performance.now();
+    gameEl.appendChild(infoEl);
   }
   function closeAndPlay() {
     closePanel();
@@ -272,8 +296,11 @@ const Sandbox = (function () {
       el.classList.add("sbx-locked");
       el.appendChild(h("b", "", "LOCKED"));
     } else if (level) {
+      const pic = PartArt.box(H.parts[type][level].id, "", false);
+      if (pic) el.appendChild(pic);
       el.appendChild(h("b", "", H.parts[type][level].name));
       el.appendChild(h("em", "", H.parts[type][level].label));
+      PartArt.longPress(el, () => openInfo(type, level));
     } else {
       el.appendChild(h("b", "", "EMPTY"));
     }
@@ -283,6 +310,7 @@ const Sandbox = (function () {
     }
     if (key.indexOf("ram") === 0 && !locked && level) {
       el.addEventListener("click", () => {
+        if (PartArt.wasHeld(el)) return;
         Inventory.sandboxSet(key, 0);
         msg = "RAM REMOVED";
         refreshHardwareHud();
@@ -324,7 +352,7 @@ const Sandbox = (function () {
     diagram.appendChild(disk);
     panel.appendChild(diagram);
 
-    panel.appendChild(h("div", "sbx-msg", msg || "TAP A PART TO INSTALL IT. TAP A RAM STICK TO REMOVE IT."));
+    panel.appendChild(h("div", "sbx-msg", msg || "TAP A PART TO INSTALL IT. TAP A RAM STICK TO REMOVE IT. HOLD A PART FOR INFO."));
     if (bad.mobo) panel.appendChild(h("div", "sbx-warn", "UNSTABLE BUILD: SOME PARTS DO NOT FIT"));
 
     PART_TYPES.forEach((t) => {
@@ -339,12 +367,20 @@ const Sandbox = (function () {
           const row = rows[level];
           const ev = evaluate(type, level);
           const on = type === "ram" ? Inventory.ram().indexOf(level) !== -1 : H.installed[type] === level;
-          const cls = "sbx-part" + (on ? " sbx-on-slot" : "") + (!ev.ok && !allowBad ? " sbx-no" : "");
+          const rar = PartArt.rarityOf(row.id);
+          const cls = "sbx-part pa-" + rar + (type === "ram" ? " sbx-ramp" : "") + (on ? " sbx-on-slot" : "") + (!ev.ok && !allowBad ? " sbx-no" : "");
           const b = h("button", cls);
           b.type = "button";
+          const pic = PartArt.box(row.id, "", false);
+          if (pic) b.appendChild(pic);
           b.appendChild(h("b", "", row.name));
           b.appendChild(h("small", "", row.label));
-          b.addEventListener("click", () => install(type, level));
+          b.appendChild(h("small", "sbx-rar", PartArt.rarityName(row.id)));
+          b.addEventListener("click", () => {
+            if (PartArt.wasHeld(b)) return; // the tap that ended a hold
+            install(type, level);
+          });
+          PartArt.longPress(b, () => openInfo(type, level));
           grid.appendChild(b);
         });
       panel.appendChild(grid);

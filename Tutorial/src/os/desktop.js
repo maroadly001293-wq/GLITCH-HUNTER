@@ -170,6 +170,40 @@ const OS = (function () {
     return el;
   }
 
+  // adds a HOLD action to a marked element (win.hold): touch mode = press and hold ~0.45 s without moving,
+  // ship mode = hold the joystick still over it (same as picking up an icon). The tap that ends a
+  // long press is ignored (see clickAtCursor).
+  function markHold(el, fn) {
+    el.osHold = fn;
+    let t = null;
+    let sx = 0;
+    let sy = 0;
+    const stop = () => {
+      if (t) {
+        clearTimeout(t);
+        t = null;
+      }
+    };
+    el.addEventListener("pointerdown", (e) => {
+      if (ctrl !== "touch" || !e.isPrimary) return;
+      sx = e.clientX;
+      sy = e.clientY;
+      stop();
+      t = setTimeout(() => {
+        t = null;
+        el._held = performance.now();
+        if (navigator.vibrate) navigator.vibrate(30);
+        fn();
+      }, LONG_MS);
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (t && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) stop();
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => el.addEventListener(ev, stop));
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+    return el;
+  }
+
   // ---------- desktop icons: free positions, the recycle bin, moving things ----------
   const ICON_W = 92;
   const ICON_H = 104;
@@ -300,6 +334,11 @@ const OS = (function () {
   // fly the ship, then double-tap to drop it
   function tryGrab() {
     if (!hot) return false;
+    if (hot.osHold) {
+      hot.osHold();
+      if (navigator.vibrate) navigator.vibrate(30);
+      return true;
+    }
     if (hot.classList.contains("os-icon") && hot.dataset.icon) {
       const r = hot.getBoundingClientRect();
       grab = { kind: "icon", el: hot, ox: cur.x - r.left, oy: cur.y - r.top };
@@ -576,6 +615,7 @@ const OS = (function () {
     const api = {
       body: body,
       hot: mark,
+      hold: markHold, // hold(el, fn): long press (touch) / hold the ship still (ship) on a marked element
       close: () => closeWin(w),
       say: say,
       open: openApp, // open(appId, data, key): key lets one app have several windows
@@ -883,6 +923,10 @@ const OS = (function () {
       tipEl.classList.add("hidden");
     }
     if (hot && hot.osClick) {
+      if (hot._held && performance.now() - hot._held < 900) {
+        hot._held = 0; // this tap only ended a long press
+        return;
+      }
       hot.osClick();
     } else {
       // a click on nothing: close the Start menu, or bring the window under the ship forward
