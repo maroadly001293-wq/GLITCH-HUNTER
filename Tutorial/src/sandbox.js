@@ -28,7 +28,11 @@ const Sandbox = (function () {
     { id: "glitch", label: "GLITCH", spawn: () => spawnSpecial("glitch") },
     { id: "popup", label: "POP-UP", spawn: () => spawnSpecial("popup") },
     { id: "link", label: "MISLEADING LINK", spawn: () => Raid.spawnLink() },
-    { id: "sentry", label: "SENTRY", spawn: () => Raid.spawnSentry() }
+    { id: "sentry", label: "SENTRY", spawn: () => Raid.spawnSentry() },
+    { id: "vertex", label: "VERTEX", spawn: () => Euclid.spawnEnemy("vertex") },
+    { id: "ortho", label: "ORTHO", spawn: () => Euclid.spawnEnemy("ortho") },
+    { id: "radius", label: "RADIUS", spawn: () => Euclid.spawnEnemy("radius") },
+    { id: "compass", label: "COMPASS", spawn: () => Euclid.spawnEnemy("compass") }
   ];
 
   const PART_TYPES = [

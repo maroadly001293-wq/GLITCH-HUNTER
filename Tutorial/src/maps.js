@@ -67,3 +67,19 @@ GameMaps.register({
   spawns: [],
   grid: { spacing: 38, color: "rgba(30, 120, 30, 0.10)", background: "#000" }
 });
+
+// Euclid's-rage: Chapter 1 (Regular Internet), stage 2. A big, EMPTY square: nowhere to hide.
+// The border is a row of red spikes (touching them hurts, see src/euclid.js). Walls open at random,
+// enemies come out, the wall closes. No inner walls, so the survival fight is all about moving.
+GameMaps.register({
+  id: "euclids-rage",
+  name: "Euclid's-rage",
+  type: "closed",
+  width: 1600,
+  height: 1600,
+  start: { x: 800, y: 1480 },
+  entry: { side: "bottom", x: 800 },
+  walls: [],
+  spawns: [{ x: 200, y: 200 }, { x: 1400, y: 200 }, { x: 200, y: 1400 }, { x: 1400, y: 1400 }],
+  theme: { border: "#ff2d2d" }
+});

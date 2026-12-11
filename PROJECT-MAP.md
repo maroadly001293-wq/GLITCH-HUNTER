@@ -9,7 +9,9 @@ Where things live, so the next stage starts clean. (Run: `npx http-server -p 808
 
 ## Source files (`Tutorial/src/`)
 - `main.js` — game loop, tutorial, HUD, player, enemies (big; leave it whole for now)
-- `raid.js`, `worm.js`, `maps.js` — raids, boss THE-WORM, maps (Sloume-A, The-Terminal = void)
+- `raid.js`, `worm.js`, `maps.js` — raids, boss THE-WORM, maps (Sloume-A, Euclid's-rage, The-Terminal = void)
+- `euclid-boss.js` — boss EUCLID (rulers, 3 attacks, talking, ending) + RaidBoss (main.js calls it; it picks THE-WORM or EUCLID)
+- `euclid.js` — raid 2 (survival 5 min): spiked border, wall openings, enemies VERTEX / ORTHO / RADIUS / COMPASS, krept pay table
 - `hardware.js` — part rows built from `parts/`, fire rate / damage / overclock rules
 - `compat.js` — real compatibility rules (socket, DDR, AGP/PCIe, RAM limits; no BIOS). Decides if the PC boots
 - `player/inventory.js` — storage, install, sell. `player/wallet.js` — krept

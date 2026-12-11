@@ -115,6 +115,31 @@ const Raid = (function () {
     }
   };
 
+  // Chapter 1, stage 2: SURVIVAL. One long "wave" of 5 minutes (duration, in seconds). There are no normal bugs:
+  // walls of the map open and the new enemies of src/euclid.js come out. When the time is up the boss EUCLID will
+  // come (the boss EUCLID: src/euclid-boss.js). After the fight the raid ends.
+  RAIDS["ch1-s2"] = {
+    id: "ch1-s2",
+    chapter: 1,
+    stage: 2,
+    chapterName: "Regular Internet",
+    stageName: "Euclid's Rage",
+    mapId: "euclids-rage",
+    title: ["Chapter 1: Regular Internet", "...Euclid's Rage"],
+    lastWave: 1,
+    boss: "euclid",
+    bossName: "EUCLID",
+    survival: true,
+    duration: 300,
+    // chance that a kill pays DOUBLE krept: +5% every 30 s of the raid (50% at the end)
+    bonus: (wave, t) => Math.min(0.5, Math.floor(t / 30) * 0.05),
+    waves: {
+      1: { banner: "SURVIVE 5:00", speed: 1.0, maxBugs: () => 0, gap: () => 999, tiers: [1, 0, 0], specials: [] }
+    }
+  };
+  // Raid 1: every wave adds +10% chance of double krept (wave 1 = 0%, wave 6 = 50%)
+  RAIDS["ch1-s1"].bonus = (wave) => Math.min(0.5, (wave - 1) * 0.1);
+
   // ------------------------------------------------------------------ state
   let active = false;
   let cur = null; // the raid definition
@@ -177,10 +202,12 @@ const Raid = (function () {
     timers.glitch = 0;
     timers.sentry = 0;
     shots = [];
+    if (cur.survival && typeof Euclid !== "undefined") Euclid.begin(M);
     return true;
   }
 
   function end() {
+    if (typeof Euclid !== "undefined") Euclid.end();
     active = false;
     intro = null;
     cur = null;
@@ -302,6 +329,7 @@ const Raid = (function () {
       titleT += dt;
       if (titleT > TITLE_TYPE + TITLE_HOLD + TITLE_FADE) titleT = -1;
     }
+    if (cur && cur.survival && typeof Euclid !== "undefined") Euclid.tick(dt, intro !== null);
     updateShots(dt);
   }
 
@@ -884,7 +912,7 @@ const Raid = (function () {
     ctx.lineTo(0, 0);
     ctx.closePath();
     ctx.lineJoin = "round";
-    ctx.strokeStyle = "#39ff14";
+    ctx.strokeStyle = (M.theme && M.theme.border) || "#39ff14";
     ctx.globalAlpha = 0.16 * pulse;
     ctx.lineWidth = 14;
     ctx.stroke();
@@ -905,6 +933,8 @@ const Raid = (function () {
     ctx.rect(cam.x - vw / 2 - 20, cam.y - vh / 2 - 20, vw + 40, vh + 40);
     ctx.rect(0, 0, W, H);
     ctx.fill("evenodd");
+
+    if (cur && cur.survival && typeof Euclid !== "undefined") Euclid.drawBack(ctx, cam, vw, vh, time);
 
     // neon walls
     for (const w of M.walls) {
@@ -930,6 +960,7 @@ const Raid = (function () {
     }
 
     drawBorder(ctx, pulse);
+    if (cur && cur.survival && typeof Euclid !== "undefined") Euclid.drawFront(ctx, cam, vw, vh, time);
 
     // the water-drop rings on the pierced wall
     if (wallT >= 0) {
@@ -994,6 +1025,7 @@ const Raid = (function () {
 
   function drawScreen(ctx, vw, vh) {
     if (!active) return;
+    if (cur && cur.survival && typeof Euclid !== "undefined") Euclid.drawScreen(ctx, vw, vh);
     if (flash > 0) {
       ctx.fillStyle = "rgba(233,254,255," + (flash / 0.3) * 0.55 + ")";
       ctx.fillRect(0, 0, vw, vh);
@@ -1045,6 +1077,24 @@ const Raid = (function () {
     },
     LINK_DROPS: LINK_DROPS,
     SENTRY_DROPS: SENTRY_DROPS,
+    // length of the (only) wave in seconds when the raid has its own, else null
+    duration() {
+      return cur && cur.duration ? cur.duration : null;
+    },
+    // text of the wave timer in the HUD for a survival raid, else null
+    label(wave, t) {
+      if (!cur || !cur.survival) return null;
+      const left = Math.max(0, Math.ceil(cur.duration - t));
+      return "SURVIVE " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    },
+    // chance (0 to 1) that a kill pays double krept now, and the dice roll for it
+    bonusChance(wave, t) {
+      return cur && cur.bonus ? cur.bonus(wave, t) : 0;
+    },
+    rollBonus(wave, t) {
+      const c = cur && cur.bonus ? cur.bonus(wave, t) : 0;
+      return c > 0 && Math.random() < c;
+    },
     begin: begin,
     end: end,
     placePlayer: placePlayer,

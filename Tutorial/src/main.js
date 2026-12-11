@@ -233,7 +233,7 @@ function resetRun() {
   arena = null;
   camReturn = 0;
   ending = null;
-  if (typeof Worm !== "undefined") Worm.reset();
+  if (typeof RaidBoss !== "undefined") RaidBoss.reset();
   cam.x = player.x;
   cam.y = player.y;
   startWave(START_WAVE);
@@ -975,7 +975,7 @@ function pickTarget(range) {
       best = b;
     }
   }
-  const wt = typeof Worm !== "undefined" ? Worm.target() : null;
+  const wt = typeof RaidBoss !== "undefined" ? RaidBoss.target() : null;
   if (wt && Math.abs(wt.x - cam.x) < width / 2 && Math.abs(wt.y - cam.y) < height / 2) {
     const wd = Math.hypot(wt.x - player.x, wt.y - player.y);
     if (!(range > 0) || wd < range) best = wt;
@@ -1080,7 +1080,7 @@ function updateWeapons(dt) {
       continue;
     }
 
-    if (typeof Worm !== "undefined" && Worm.bulletHit(bl)) {
+    if (typeof RaidBoss !== "undefined" && RaidBoss.bulletHit(bl)) {
       impact(bl.x, bl.y, bl.c, 6);
       bl.life = 0;
       continue;
@@ -1157,6 +1157,15 @@ function drawWeapons() {
 const WAVE_DURATION = 60;
 const WAVE_BREAK = 3;
 
+// how long the current wave lasts: 60 s, or the raid's own length (a survival raid)
+function waveDur() {
+  if (typeof Raid !== "undefined" && Raid.active) {
+    const d = Raid.duration();
+    if (d) return d;
+  }
+  return WAVE_DURATION;
+}
+
 // Krept drops per bug tier: [value, probability]
 const KREPT_DROPS = [
   [[1, 1]],
@@ -1210,11 +1219,15 @@ function rollKrept(table) {
 }
 
 function onKill(b) {
-  const k = rollKrept(dropTable(b));
+  let k = rollKrept(dropTable(b));
+  // raids: the harder the raid gets, the more likely a kill pays DOUBLE (see "bonus" in src/raid.js)
+  const bonus = typeof Raid !== "undefined" && Raid.active && !(typeof Sandbox !== "undefined" && Sandbox.active) && Raid.rollBonus(wave, waveTime);
+  if (bonus) k *= 2;
   runKrept += k;
   if (b.kind && b.kind !== "bug") impact(b.x, b.y, b.color || "#ffffff", 12);
   if (floats.length < 40) {
-    floats.push({ x: b.x, y: b.y - 8, text: "+" + k, t: 0.9 });
+    if (bonus) floats.push({ x: b.x, y: b.y - 8, text: "x2  +" + k, t: 1.3, c: "#ffffff" });
+    else floats.push({ x: b.x, y: b.y - 8, text: "+" + k, t: 0.9 });
   }
 }
 
@@ -1238,13 +1251,15 @@ function startWave(n) {
 }
 
 function waveLabel() {
-  if (typeof Worm !== "undefined" && Worm.active()) return "BOSS: THE-WORM";
+  if (typeof RaidBoss !== "undefined" && RaidBoss.active()) return "BOSS: " + RaidBoss.name();
   if (typeof Sandbox !== "undefined" && Sandbox.active && wavePhase === "sandbox") return "SANDBOX ZONE";
   if (wavePhase.indexOf("boss_") === 0) {
     return "BOSS FIGHT";
   }
   if (wavePhase === "fight") {
-    return "WAVE " + wave + " - " + Math.max(0, Math.ceil(WAVE_DURATION - waveTime)) + "s";
+    const raidLabel = typeof Raid !== "undefined" && Raid.active ? Raid.label(wave, waveTime) : null;
+    if (raidLabel) return raidLabel;
+    return "WAVE " + wave + " - " + Math.max(0, Math.ceil(waveDur() - waveTime)) + "s";
   }
   if (wavePhase === "clear") {
     return "WAVE " + wave + " - " + bugs.length + " LEFT";
@@ -1257,10 +1272,10 @@ function updateWaves(dt) {
 
   if (wavePhase === "fight") {
     waveTime += dt;
-    if (waveTime >= WAVE_DURATION) {
+    if (waveTime >= waveDur()) {
       if (typeof Raid !== "undefined" && Raid.active && Raid.hasBoss() && Raid.lastWave(wave)) {
         // the raid boss: nobody is cleared, the scene starts at once (src/worm.js)
-        Worm.begin();
+        RaidBoss.begin();
       } else if (!(typeof Raid !== "undefined" && Raid.active) && BossRegistry.isBossWave(wave) && bossDefeatedWave !== wave) {
         // boss wave: no need to kill anyone, everything flees and the boss enters
         startBossCinematic();
@@ -1393,6 +1408,7 @@ function makePopupSprite(lines) {
 const POPUP_SPRITES = POPUP_TEXTS.map(makePopupSprite);
 
 function dropTable(b) {
+  if (typeof Euclid !== "undefined" && Euclid.owns(b.kind)) return Euclid.drops(b);
   if (b.kind === "glitch") return GLITCH_DROPS;
   if (b.kind === "popup") return POPUP_DROPS;
   if (b.kind === "link") return Raid.LINK_DROPS;
@@ -1530,6 +1546,10 @@ function teleportGlitch(b) {
 }
 
 function stepSpecial(b, dt, dx, dy, dist) {
+  if (typeof Euclid !== "undefined" && Euclid.owns(b.kind)) {
+    Euclid.step(b, dt, dx, dy, dist);
+    return;
+  }
   if (b.kind === "link") {
     Raid.stepLink(b, dt, dx, dy, dist);
     return;
@@ -1569,6 +1589,10 @@ function stepSpecial(b, dt, dx, dy, dist) {
 }
 
 function drawSpecial(b) {
+  if (typeof Euclid !== "undefined" && Euclid.owns(b.kind)) {
+    Euclid.draw(ctx, b);
+    return;
+  }
   if (b.kind === "link") {
     Raid.drawLink(ctx, b);
     return;
@@ -2101,7 +2125,7 @@ function finishRaid(opts) {
   const def = Raid.def;
   leaveRaid();
   if (typeof BrowserNotify !== "undefined" && def) {
-    BrowserNotify.push("Raid cleared: Chapter " + def.chapter + " - " + def.stageName + " (" + (opts.boss ? "boss " + opts.boss : "wave " + def.lastWave) + "). +" + earned + " krept");
+    BrowserNotify.push("Raid cleared: Chapter " + def.chapter + " - " + def.stageName + " (" + (opts.boss ? "boss " + opts.boss : def.survival ? "survived " + Math.round(def.duration / 60) + " min" : "wave " + def.lastWave) + "). +" + earned + " krept");
   }
   OS.showDesktop({ openApp: "browser", result: { page: "raids" }, fromWhite: !!opts.fromWhite });
 }
@@ -2587,12 +2611,12 @@ function update(dt) {
     }
   }
 
-  if (mode === "game" && typeof Raid !== "undefined" && Raid.active) Raid.tick(typeof Worm !== "undefined" && Worm.frozen() ? 0 : dt);
+  if (mode === "game" && typeof Raid !== "undefined" && Raid.active) Raid.tick(typeof RaidBoss !== "undefined" && RaidBoss.frozen() ? 0 : dt);
   if (mode === "game" && typeof Raid !== "undefined" && Raid.active && Raid.introActive()) {
     Raid.updateIntro(dt, player, cam, width, height);
   } else if (mode === "game") {
     if (slowTime > 0) slowTime = Math.max(0, slowTime - dt);
-    const shipSpeed = freezeTime > 0 || (typeof Worm !== "undefined" && Worm.frozen()) ? 0 : Loadout.ship().speed * Hardware.speedMult() * (slowTime > 0 ? 0.6 : 1);
+    const shipSpeed = freezeTime > 0 || (typeof RaidBoss !== "undefined" && RaidBoss.frozen()) ? 0 : Loadout.ship().speed * Hardware.speedMult() * (slowTime > 0 ? 0.6 : 1);
     player.x += joystickInput.x * shipSpeed * dt;
     player.y += joystickInput.y * shipSpeed * dt;
 
@@ -2607,12 +2631,12 @@ function update(dt) {
     if (arena) clampToArena(player, 14);
     if (typeof Raid !== "undefined" && Raid.active) {
       Raid.collide(player, 12);
-      if (typeof Worm !== "undefined" && Worm.cameraOwned()) Worm.updateCamera(dt, cam);
+      if (typeof RaidBoss !== "undefined" && RaidBoss.cameraOwned()) RaidBoss.updateCamera(dt, cam);
       else Raid.updateCamera(dt, player, cam, width, height);
     } else updateCamera(dt);
 
     updateWaves(dt);
-    const wormFrozen = typeof Worm !== "undefined" && Worm.frozen();
+    const wormFrozen = typeof RaidBoss !== "undefined" && RaidBoss.frozen();
     if (isBossPhase()) {
       updateBoss(dt);
     } else if (!wormFrozen) {
@@ -2620,7 +2644,7 @@ function update(dt) {
       updateBugs(dt);
     }
     if (!wormFrozen) updateWeapons(dt);
-    if (typeof Worm !== "undefined" && Worm.active()) Worm.update(dt);
+    if (typeof RaidBoss !== "undefined" && RaidBoss.active()) RaidBoss.update(dt);
   }
 
   if (hitFlash > 0) {
@@ -2641,15 +2665,15 @@ function render() {
 
   if (mode === "game" || mode === "gameover") {
     ctx.save();
-    const wsh = typeof Worm !== "undefined" ? Worm.shake() : null;
-    const wz = typeof Worm !== "undefined" ? Worm.zoom() : 1;
+    const wsh = typeof RaidBoss !== "undefined" ? RaidBoss.shake() : null;
+    const wz = typeof RaidBoss !== "undefined" ? RaidBoss.zoom() : 1;
     ctx.translate(Math.round(width / 2), Math.round(height / 2));
     if (wz !== 1) ctx.scale(wz, wz);
     ctx.translate(Math.round(-cam.x + (wsh ? wsh.x : 0)), Math.round(-cam.y + (wsh ? wsh.y : 0)));
     if (typeof Raid !== "undefined" && Raid.active) Raid.drawWorld(ctx, cam, width, height, elapsed);
     drawBugs();
     drawBossWorld();
-    if (typeof Worm !== "undefined") Worm.drawWorld(ctx, cam, width, height, elapsed);
+    if (typeof RaidBoss !== "undefined") RaidBoss.drawWorld(ctx, cam, width, height, elapsed);
     drawWeapons();
     drawPlayer();
     drawFloats();
@@ -2675,7 +2699,7 @@ function render() {
     if (!(typeof Raid !== "undefined" && Raid.active && Raid.introActive())) drawWaveBanner();
     drawBossHud();
     if (typeof Raid !== "undefined" && Raid.active) Raid.drawScreen(ctx, width, height);
-    if (typeof Worm !== "undefined") Worm.drawScreen(ctx, width, height);
+    if (typeof RaidBoss !== "undefined") RaidBoss.drawScreen(ctx, width, height);
   }
 
   if (mode === "gameover") {
@@ -2694,7 +2718,7 @@ function loop(timestamp) {
 
   // background music (src/music.js) decides by itself what to play
   if (typeof Music !== "undefined") {
-    Music.update({ mode: mode, paused: paused, phase: typeof Worm !== "undefined" && Worm.bossMusic() ? "boss_worm" : wavePhase, bugs: bugs.length, ram: ram });
+    Music.update({ mode: mode, paused: paused, phase: typeof RaidBoss !== "undefined" && RaidBoss.bossMusic() ? "boss_worm" : wavePhase, bugs: bugs.length, ram: ram });
   }
   // overclock aura + sounds (src/oc-fx.js)
   if (typeof OcFx !== "undefined") OcFx.update({ mode: mode, paused: paused, oc: Hardware.oc }, dt);
