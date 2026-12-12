@@ -1,8 +1,0 @@
-glitch-k2 (needs k1 installed first; contains only 2 files)
-1. euclid-boss.js - his sentences are English (CFG.lang = "en"; every line keeps its Arabic version, switch back later with "ar")
-2. euclid-boss.js - part 1 (rulers): touching EUCLID's body does no damage (CFG.bodyDmg1 = 0). Rulers still hurt.
-3. euclid-boss.js - 2 new attacks in part 2 (they join the random pool with the 3 old ones):
-   TRIPLE BEAM : thin dashed lines from his 3 corners for 1.5 s, then 3 laser arms sweep slowly round him for 1.7 s (16% RAM)
-   PI RING     : a dotted circle shows a gap, then 2 shock rings expand; step into the gap (14% RAM if hit)
-   Numbers: CFG.beam* and CFG.ring* at the top of the file.
-4. game.html - ?v=k1 -> ?v=k2
