@@ -276,13 +276,19 @@ function gameOver() {
   updateMenuKrept();
 }
 
+// l1: time and damage of the raid boss fight (kept in the Photo Gallery)
+let raidBossStat = { t: 0, dmg: 0 };
+
 function hurt(amount) {
   if (mode !== "game") return;
   // k1: nobody can hurt the ship while EUCLID's warning / entrance cutscene plays
   if (typeof EuclidBoss !== "undefined" && EuclidBoss.frozen()) return;
   const ramBefore = ram;
+  // l1: the raid difficulty multiplies the damage the ship takes
+  if (typeof Difficulty !== "undefined") amount *= Difficulty.dmgMul();
   ram = Math.min(100, ram + amount / Hardware.enduranceMult(Inventory.ram()));
   if (fight) fight.damage += ram - ramBefore;
+  if (typeof RaidBoss !== "undefined" && RaidBoss.active()) raidBossStat.dmg += ram - ramBefore;
   hitFlash = 0.15;
   setRam();
   if (navigator.vibrate) navigator.vibrate(40);
@@ -333,6 +339,20 @@ function spawnBug(forceTier) {
 }
 
 function updateBugs(dt) {
+  // l1: every new enemy of a raid gets the difficulty (health, speed) once
+  if (typeof Difficulty !== "undefined" && Difficulty.live()) {
+    const hm = Difficulty.hpMul();
+    const sm = Difficulty.spdMul();
+    for (const e of bugs) {
+      if (e._dif) continue;
+      e._dif = 1;
+      if (hm !== 1) {
+        e.hp *= hm;
+        if (e.maxHp) e.maxHp *= hm;
+      }
+      if (sm !== 1 && typeof e.speed === "number") e.speed *= sm;
+    }
+  }
   runTime += dt;
   spawnTimer -= dt;
 
@@ -521,7 +541,10 @@ window.addEventListener("pointerdown", (event) => {
   if (event.target && event.target.closest && event.target.closest("button, a")) return;
   if (Sandbox.active) startSandbox();
   else if (fight) startGalleryFight(fight.bossId);
-  else if (typeof Raid !== "undefined" && Raid.active) startRaid(Raid.id, true);
+  else if (typeof Raid !== "undefined" && Raid.active) {
+    if (Difficulty.practice) startBossReplay(Raid.id);
+    else startRaid(Raid.id, true);
+  }
   else startRun();
 });
 
@@ -1240,6 +1263,7 @@ function onKill(b) {
   // raids: the harder the raid gets, the more likely a kill pays DOUBLE (see "bonus" in src/raid.js)
   const bonus = typeof Raid !== "undefined" && Raid.active && !(typeof Sandbox !== "undefined" && Sandbox.active) && Raid.rollBonus(wave, waveTime);
   if (bonus) k *= 2;
+  if (typeof Difficulty !== "undefined") k = Difficulty.pay(k); // l1: difficulty pays more
   runKrept += k;
   if (b.kind && b.kind !== "bug") impact(b.x, b.y, b.color || "#ffffff", 12);
   if (floats.length < 40) {
@@ -1894,6 +1918,7 @@ function updateEnemyBullets(dt) {
 
 function updateBoss(dt) {
   runTime += dt;
+  if (typeof RaidBoss !== "undefined" && RaidBoss.active() && !RaidBoss.frozen() && !RaidBoss.cameraOwned()) raidBossStat.t += dt;
   if (fight && wavePhase === "boss_fight") fight.time += dt;
   if (freezeTime > 0) freezeTime = Math.max(0, freezeTime - dt);
   if (bossGrace > 0) bossGrace -= dt;
@@ -2088,7 +2113,19 @@ function finishGalleryFight() {
 
 // ===== RAIDS (src/raid.js, src/maps.js) =====
 // Browser > Raids > ENTER. retry = true (tap to retry after game over) skips the opening cinematic.
+// l1: practice replay of a raid boss (Photo Gallery): the boss scene starts at once, no krept, nothing unlocked
+function startBossReplay(raidId) {
+  Difficulty.select("normal");
+  Difficulty.setPractice(true);
+  startRaid(raidId, true);
+  if (!Raid.active || !Raid.def) return;
+  wave = Raid.def.lastWave;
+  wavePhase = "fight";
+  waveTime = waveDur() - 0.05;
+}
+
 function startRaid(raidId, retry) {
+  raidBossStat = { t: 0, dmg: 0 };
   document.getElementById("game").classList.remove("os-active");
   fight = null;
   paused = false;
@@ -2116,11 +2153,12 @@ function startRaid(raidId, retry) {
   if (retry) hud.classList.remove("hidden");
   else hud.classList.add("hidden");
   refreshHardwareHud();
-  statusText.textContent = "RAID ACTIVE";
+  statusText.textContent = "RAID ACTIVE" + (Difficulty.practice ? " (PRACTICE)" : Difficulty.current !== "normal" ? " [" + Difficulty.info(Difficulty.current).name + "]" : "");
   mode = "game";
 }
 
 function leaveRaid() {
+  Difficulty.setPractice(false);
   Raid.end();
   paused = false;
   pauseScreen.classList.add("hidden");
@@ -2140,9 +2178,21 @@ function finishRaid(opts) {
   opts = opts || {};
   const earned = runKrept;
   const def = Raid.def;
+  // l1: remember the difficulty, the progress and the boss record
+  const lv = Difficulty.current;
+  const practice = Difficulty.practice;
+  const stat = { time: raidBossStat.t, damage: raidBossStat.dmg };
+  const next = def ? Difficulty.nextRaid(def.id) : null;
+  const wasLocked = !!next && !Difficulty.raidUnlocked(next.id);
+  if (def && !practice) Difficulty.complete(def.id, lv);
+  if (opts.boss) {
+    const bid = opts.boss === "THE-WORM" ? "the-worm" : opts.boss.toLowerCase();
+    GalleryScores.record(bid + (lv === "normal" ? "" : ":" + lv), stat);
+  }
   leaveRaid();
   if (typeof BrowserNotify !== "undefined" && def) {
-    BrowserNotify.push("Raid cleared: Chapter " + def.chapter + " - " + def.stageName + " (" + (opts.boss ? "boss " + opts.boss : def.survival ? "survived " + Math.round(def.duration / 60) + " min" : "wave " + def.lastWave) + "). +" + earned + " krept");
+    BrowserNotify.push("Raid cleared: Chapter " + def.chapter + " - " + def.stageName + " [" + Difficulty.info(lv).name + "] (" + (opts.boss ? "boss " + opts.boss : def.survival ? "survived " + Math.round(def.duration / 60) + " min" : "wave " + def.lastWave) + "). +" + earned + " krept");
+    if (wasLocked && Difficulty.raidUnlocked(next.id)) BrowserNotify.push("New raid unlocked: " + next.stageName + ". The chains are waiting in Browser > Raids.");
   }
   OS.showDesktop({ openApp: "browser", result: { page: "raids" }, fromWhite: !!opts.fromWhite });
 }
@@ -2835,11 +2885,16 @@ function loop(timestamp) {
   }
 
   // background music (src/music.js) decides by itself what to play
-  if (typeof Music !== "undefined") {
-    Music.update({ mode: mode, paused: paused, phase: typeof RaidBoss !== "undefined" && RaidBoss.bossMusic() ? "boss_worm" : wavePhase, bugs: bugs.length, ram: ram });
+  // l1: an error here used to stop the whole loop (frozen screen): now it can never stop the game
+  try {
+    if (typeof Music !== "undefined") {
+      Music.update({ mode: mode, paused: paused, phase: typeof RaidBoss !== "undefined" && RaidBoss.bossMusic() ? "boss_worm" : wavePhase, bugs: bugs.length, ram: ram });
+    }
+    // overclock aura + sounds (src/oc-fx.js)
+    if (typeof OcFx !== "undefined") OcFx.update({ mode: mode, paused: paused, oc: Hardware.oc }, dt);
+  } catch (e) {
+    console.error(e);
   }
-  // overclock aura + sounds (src/oc-fx.js)
-  if (typeof OcFx !== "undefined") OcFx.update({ mode: mode, paused: paused, oc: Hardware.oc }, dt);
 
   requestAnimationFrame(loop);
 }

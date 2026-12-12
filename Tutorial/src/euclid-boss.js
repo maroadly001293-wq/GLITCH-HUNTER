@@ -517,7 +517,7 @@ const EuclidBoss = (function () {
     shake(8, 0.4);
     sfx("break");
     vibrate(70);
-    hp = Math.max(1, hp - CFG.rulerDmg);
+    hp = Math.max(1, hp - Difficulty.bossDmg(CFG.rulerDmg));
     hitFlash = 0.15;
     // a push away from the ruler
     const d = Math.hypot(B.x - px, B.y - py) || 1;
@@ -525,9 +525,9 @@ const EuclidBoss = (function () {
     B.ky = ((B.y - py) / d) * 180;
     B.kick = 0.35;
     if (!inSandbox()) {
-      runKrept += CFG.rulerKrept;
+      runKrept += Difficulty.pay(CFG.rulerKrept);
     }
-    floatText(px, py - 16, "+" + CFG.rulerKrept + " KREPT", "#ffe600");
+    floatText(px, py - 16, "+" + Difficulty.pay(CFG.rulerKrept) + " KREPT", "#ffe600");
     if (rulersLeft <= 0) {
       say("last", true);
       next("rage");
@@ -913,7 +913,7 @@ const EuclidBoss = (function () {
     setForm("eq");
     if (!rewarded && !inSandbox()) {
       rewarded = true;
-      runKrept += CFG.reward;
+      runKrept += Difficulty.pay(CFG.reward);
     }
     if (typeof hud !== "undefined") hud.classList.add("hidden");
     resetJoystick();
@@ -922,7 +922,7 @@ const EuclidBoss = (function () {
     shake(8, 1.2);
     sfx("boom");
     vibrate([120, 50, 200]);
-    floatText(B.x, B.y - 40, "+" + CFG.reward + " KREPT", "#ffe600");
+    floatText(B.x, B.y - 40, "+" + Difficulty.pay(CFG.reward) + " KREPT", "#ffe600");
   }
 
   function wallPoint() {
@@ -1173,8 +1173,8 @@ const EuclidBoss = (function () {
       return false;
     }
     if (!touch) return false;
-    if (ai && (ai.state === "tired" || B.tired)) hp -= bl.dmg * CFG.bulletMul * CFG.tiredMul;
-    else hp -= bl.dmg * CFG.bulletMul;
+    if (ai && (ai.state === "tired" || B.tired)) hp -= Difficulty.bossDmg(bl.dmg * CFG.bulletMul * CFG.tiredMul);
+    else hp -= Difficulty.bossDmg(bl.dmg * CFG.bulletMul);
     hitFlash = 0.08;
     idleT = 0;
     if (hp <= 0) startCalm();

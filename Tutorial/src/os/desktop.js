@@ -637,8 +637,11 @@ const OS = (function () {
           if (bootOk()) startFight(id);
         },
         sandbox: startSandboxRun,
-        raid: (id) => {
-          if (bootOk()) startRaidRun(id);
+        raid: (id, lv) => {
+          if (Difficulty.levelUnlocked(id, lv || "normal") && bootOk()) startRaidRun(id, lv || "normal");
+        },
+        replay: (id) => {
+          if (bootOk()) startReplayRun(id);
         },
         openApp: openApp
       });
@@ -660,14 +663,27 @@ const OS = (function () {
   }
 
   // Browser > Raids > ENTER: leave the desktop and start a raid
-  function startRaidRun(raidId) {
+  function startRaidRun(raidId, lv) {
     running = false;
     desk.classList.add("hidden");
     closeAllWindows();
     closeMenu();
     closeConfirm();
     hideBubble();
+    Difficulty.setPractice(false);
+    Difficulty.select(lv || "normal");
     startRaid(raidId);
+  }
+
+  // Photo Gallery: practice the boss of a raid again (no krept, nothing unlocked)
+  function startReplayRun(raidId) {
+    running = false;
+    desk.classList.add("hidden");
+    closeAllWindows();
+    closeMenu();
+    closeConfirm();
+    hideBubble();
+    startBossReplay(raidId);
   }
 
   // the real PC must work (src/compat.js) before a raid or a boss fight. The sandbox zone is free.

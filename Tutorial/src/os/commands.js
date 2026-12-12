@@ -23,6 +23,18 @@ const Commands = (function () {
       }
     },
     {
+      code: "chain-breaker",
+      info: "opens every raid and difficulty",
+      lines: ["breaking every chain ...", "all raids and difficulties are open."],
+      after: () => Difficulty.unlockAll()
+    },
+    {
+      code: "chain-me",
+      info: "locks the raids again (test)",
+      lines: ["forging the chains again ...", "raid progress cleared."],
+      after: () => Difficulty.resetAll()
+    },
+    {
       code: "hot-banana",
       info: "sandbox zone",
       lines: ["loading sandbox zone ..."],

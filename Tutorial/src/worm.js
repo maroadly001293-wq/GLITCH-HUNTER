@@ -663,7 +663,7 @@ const Worm = (function () {
     stunTotal = CFG.stunMin + (CFG.stunMax - CFG.stunMin) * ratio;
     stunT = stunTotal;
     wm = "stun";
-    hp -= CFG.wallDamage;
+    hp -= Difficulty.bossDmg(CFG.wallDamage);
     hitFlash = 0.35;
     head.v = 0;
     seen = null;
@@ -945,7 +945,7 @@ const Worm = (function () {
 
   function damage(v) {
     if (phase !== "fight") return;
-    hp -= v;
+    hp -= Difficulty.bossDmg(v);
     hitFlash = 0.12;
     if (hp <= 0) startDying();
   }
@@ -961,7 +961,7 @@ const Worm = (function () {
     wavePhase = "worm_end";
     if (!rewarded && !(typeof Sandbox !== "undefined" && Sandbox.active)) {
       rewarded = true;
-      runKrept += CFG.reward;
+      runKrept += Difficulty.pay(CFG.reward);
     }
     for (const b of bugs) {
       b.dead = true;
@@ -1190,7 +1190,7 @@ const Worm = (function () {
     t = clamp(t, 0, 1);
     const d = Math.hypot(m.x - (bl.px + t * sx), m.y - (bl.py + t * sy));
     if (d > headR() + 3) return false;
-    hp -= bl.dmg * CFG.bulletMul;
+    hp -= Difficulty.bossDmg(bl.dmg * CFG.bulletMul);
     hitFlash = 0.08;
     if (hp <= 0) startDying();
     return true;
@@ -1421,16 +1421,20 @@ const Worm = (function () {
   function drawScreen(ctx, vw, vh) {
     if (phase === "off") return;
     // soft blur: the picture again, a little shifted, faint (the roar)
+    // l1: copying the whole screen onto itself froze phones: the shaking blur is now a few cheap bands
     if (ghost > 0) {
       const k = ghost > 1.5 ? 1 : ghost / 1.5;
-      const dpr = ctx.canvas.width / vw;
-      const o = 4 * k;
+      const tt = performance.now() / 1000;
       ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalAlpha = 0.28 * k;
-      ctx.drawImage(ctx.canvas, Math.round(o * dpr), 0);
-      ctx.globalAlpha = 0.2 * k;
-      ctx.drawImage(ctx.canvas, Math.round(-o * dpr), Math.round(o * 0.5 * dpr));
+      ctx.globalAlpha = 0.07 * k;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, vw, vh);
+      ctx.globalAlpha = 0.12 * k;
+      ctx.fillStyle = "#39ff14";
+      for (let i = 0; i < 6; i++) {
+        const y = (tt * 260 + (i * vh) / 6) % vh;
+        ctx.fillRect(0, y, vw, vh * 0.035);
+      }
       ctx.restore();
     }
     if (screenFlash > 0) {
