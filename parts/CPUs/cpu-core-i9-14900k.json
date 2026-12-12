@@ -3,7 +3,7 @@
   "type": "CPU",
   "brand": "Intel",
   "name": "Core i9-14900K",
-  "tier": 9,
+  "tier": 19,
   "year": 2023,
   "checked": true,
   "family": "Raptor Lake Refresh",

@@ -1,0 +1,33 @@
+{
+  "id": "gpu-nvidia-geforce-gtx-970",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce GTX 970",
+  "tier": 11,
+  "year": 2014,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 3,
+    "vramMB": 4096,
+    "vramType": "GDDR5",
+    "busBit": 256,
+    "coreMHz": 1050,
+    "boostMHz": 1178,
+    "memMHz": 1750,
+    "cores": 1664,
+    "bandwidthGBs": 224,
+    "nm": 28,
+    "tdpW": 145,
+    "directx": "12"
+  },
+  "notes": "4 GB, of which the last 0.5 GB is slow.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "marksman",
+    "styleWhy": "bandwidth/core-clock = 0.213 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

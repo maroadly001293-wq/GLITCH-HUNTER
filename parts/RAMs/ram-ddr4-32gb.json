@@ -3,7 +3,7 @@
   "type": "RAM",
   "brand": "Samsung",
   "name": "DDR4-3200 32GB UDIMM",
-  "tier": 7,
+  "tier": 11,
   "checked": false,
   "specs": {
     "ddr": "DDR4",

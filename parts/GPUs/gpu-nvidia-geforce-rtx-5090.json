@@ -3,7 +3,7 @@
   "type": "GPU",
   "brand": "NVIDIA",
   "name": "GeForce RTX 5090",
-  "tier": 10,
+  "tier": 19,
   "year": 2025,
   "checked": false,
   "specs": {

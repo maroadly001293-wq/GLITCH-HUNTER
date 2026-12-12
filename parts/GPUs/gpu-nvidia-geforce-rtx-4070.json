@@ -1,0 +1,33 @@
+{
+  "id": "gpu-nvidia-geforce-rtx-4070",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce RTX 4070",
+  "tier": 17,
+  "year": 2023,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 4,
+    "vramMB": 12288,
+    "vramType": "GDDR6X",
+    "busBit": 192,
+    "coreMHz": 1920,
+    "boostMHz": 2475,
+    "memMHz": 1313,
+    "cores": 5888,
+    "bandwidthGBs": 504,
+    "nm": 5,
+    "tdpW": 200,
+    "directx": "12 Ultimate"
+  },
+  "notes": "MSI Gaming X Trio picture.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "marksman",
+    "styleWhy": "bandwidth/core-clock = 0.263 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

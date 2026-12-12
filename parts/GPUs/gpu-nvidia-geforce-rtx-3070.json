@@ -1,0 +1,33 @@
+{
+  "id": "gpu-nvidia-geforce-rtx-3070",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce RTX 3070",
+  "tier": 16,
+  "year": 2020,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 4,
+    "vramMB": 8192,
+    "vramType": "GDDR6",
+    "busBit": 256,
+    "coreMHz": 1500,
+    "boostMHz": 1725,
+    "memMHz": 1750,
+    "cores": 5888,
+    "bandwidthGBs": 448,
+    "nm": 8,
+    "tdpW": 220,
+    "directx": "12 Ultimate"
+  },
+  "notes": "The Gigabyte picture was filed as the RTX 3070: please check the model.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "marksman",
+    "styleWhy": "bandwidth/core-clock = 0.299 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

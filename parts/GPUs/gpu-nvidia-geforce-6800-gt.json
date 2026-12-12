@@ -1,0 +1,35 @@
+{
+  "id": "gpu-nvidia-geforce-6800-gt",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce 6800 GT",
+  "tier": 5,
+  "year": 2004,
+  "checked": false,
+  "specs": {
+    "interface": "AGP",
+    "pcieGen": null,
+    "agpMode": 8,
+    "agpVoltage": [
+      "1.5V",
+      "0.8V"
+    ],
+    "vramMB": 256,
+    "vramType": "GDDR3",
+    "busBit": 256,
+    "coreMHz": 350,
+    "memMHz": 500,
+    "bandwidthGBs": 32.0,
+    "nm": 130,
+    "directx": "9.0c"
+  },
+  "notes": "AGP 8x. The mermaid picture was filed as the 6800 GT: please check the model on the box.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "balanced",
+    "styleWhy": "bandwidth/core-clock = 0.091 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

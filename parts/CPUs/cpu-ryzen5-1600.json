@@ -3,7 +3,7 @@
   "type": "CPU",
   "brand": "AMD",
   "name": "Ryzen 5 1600",
-  "tier": 6,
+  "tier": 11,
   "year": 2017,
   "checked": false,
   "family": "Zen",

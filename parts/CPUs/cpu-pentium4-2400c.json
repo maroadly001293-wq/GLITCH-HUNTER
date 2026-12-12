@@ -1,0 +1,31 @@
+{
+  "id": "cpu-pentium4-2400c",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Pentium 4 2.4C GHz (Northwood, 800 FSB)",
+  "tier": 2,
+  "year": 2003,
+  "checked": false,
+  "family": "Pentium 4 Northwood C",
+  "specs": {
+    "socket": "Socket 478",
+    "cores": 1,
+    "threads": 2,
+    "baseMHz": 2400,
+    "boostMHz": null,
+    "l2KB": 512,
+    "l3MB": 0,
+    "tdpW": 68,
+    "nm": 130,
+    "imc": null,
+    "unlocked": false,
+    "fsbMTs": 800
+  },
+  "notes": "SL6WF, Hyper-Threading, 800 MT/s bus. The P4B266 only knows 400/533 buses, so this one needs the P4P800-X. TDP is from memory: please check.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

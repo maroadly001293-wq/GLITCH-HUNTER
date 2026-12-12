@@ -3,7 +3,7 @@
   "type": "CPU",
   "brand": "Intel",
   "name": "Core i9-9900K",
-  "tier": 7,
+  "tier": 14,
   "year": 2018,
   "checked": false,
   "family": "Coffee Lake Refresh",

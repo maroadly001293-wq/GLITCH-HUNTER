@@ -1,0 +1,36 @@
+{
+  "id": "mb-asus-m2n32-sli-deluxe",
+  "type": "Motherboard",
+  "brand": "ASUS",
+  "name": "M2N32-SLI Deluxe",
+  "tier": 4,
+  "year": 2006,
+  "checked": false,
+  "cpuSupport": [
+    {
+      "family": "Athlon 64 X2 Windsor",
+      "biosUpdate": false
+    }
+  ],
+  "specs": {
+    "formFactor": "ATX",
+    "overclock": true,
+    "agpMode": null,
+    "agpVoltage": null,
+    "pcieGen": 1,
+    "chipset": "NVIDIA nForce 590 SLI",
+    "socket": "AM2",
+    "ramType": "DDR2",
+    "ramSlots": 4,
+    "maxRamGB": 8,
+    "ramMaxMTs": 800,
+    "gpuInterface": "PCIe"
+  },
+  "notes": "Two PCIe x16 slots (SLI), only one is used by the game.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

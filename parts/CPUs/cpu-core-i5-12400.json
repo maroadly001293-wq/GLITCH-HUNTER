@@ -1,0 +1,33 @@
+{
+  "id": "cpu-core-i5-12400",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Core i5-12400",
+  "tier": 15,
+  "year": 2022,
+  "checked": false,
+  "family": "Alder Lake",
+  "specs": {
+    "socket": "LGA1700",
+    "cores": 6,
+    "threads": 12,
+    "baseMHz": 2500,
+    "boostMHz": 4400,
+    "l2KB": 0,
+    "l3MB": 18,
+    "tdpW": 65,
+    "nm": 10,
+    "imc": [
+      "DDR5",
+      "DDR4"
+    ],
+    "unlocked": false
+  },
+  "notes": "6 performance cores, no efficiency cores. Intel 7 process.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

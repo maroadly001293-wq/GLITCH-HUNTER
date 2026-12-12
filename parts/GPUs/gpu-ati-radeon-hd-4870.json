@@ -3,7 +3,7 @@
   "type": "GPU",
   "brand": "AMD",
   "name": "Radeon HD 4870",
-  "tier": 5,
+  "tier": 7,
   "year": 2008,
   "checked": false,
   "specs": {

@@ -3,7 +3,7 @@
   "type": "CPU",
   "brand": "Intel",
   "name": "Core i7-2600K",
-  "tier": 5,
+  "tier": 10,
   "year": 2011,
   "checked": false,
   "family": "Sandy Bridge",

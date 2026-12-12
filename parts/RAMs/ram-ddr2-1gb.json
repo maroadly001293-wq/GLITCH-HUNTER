@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr2-1gb",
+  "type": "RAM",
+  "brand": "Kingston",
+  "name": "ValueRAM DDR2-667 1GB",
+  "tier": 3,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR2",
+    "capacityGB": 1,
+    "speedMTs": 667,
+    "cas": "CL5",
+    "voltage": 1.8,
+    "pins": 240
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

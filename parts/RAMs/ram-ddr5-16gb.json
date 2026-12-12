@@ -3,7 +3,7 @@
   "type": "RAM",
   "brand": "Crucial",
   "name": "DDR5-5600 16GB (CT16G56C46U5)",
-  "tier": 8,
+  "tier": 12,
   "checked": true,
   "specs": {
     "ddr": "DDR5",

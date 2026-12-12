@@ -3,7 +3,7 @@
   "type": "Motherboard",
   "brand": "GIGABYTE",
   "name": "GA-890FXA-UD5",
-  "tier": 4,
+  "tier": 7,
   "year": 2010,
   "checked": true,
   "specs": {
@@ -21,6 +21,10 @@
   "cpuSupport": [
     {
       "family": "Phenom II Thuban",
+      "biosUpdate": false
+    },
+    {
+      "family": "Phenom II Deneb",
       "biosUpdate": false
     }
   ],

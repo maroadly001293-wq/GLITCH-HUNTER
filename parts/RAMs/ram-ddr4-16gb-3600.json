@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr4-16gb-3600",
+  "type": "RAM",
+  "brand": "Kingston",
+  "name": "FURY Beast RGB DDR4-3600 16GB",
+  "tier": 10,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR4",
+    "capacityGB": 16,
+    "speedMTs": 3600,
+    "cas": "CL17",
+    "voltage": 1.35,
+    "pins": 288
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

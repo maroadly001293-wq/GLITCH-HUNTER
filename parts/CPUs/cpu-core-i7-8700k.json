@@ -1,0 +1,32 @@
+{
+  "id": "cpu-core-i7-8700k",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Core i7-8700K",
+  "tier": 12,
+  "year": 2017,
+  "checked": false,
+  "family": "Coffee Lake",
+  "specs": {
+    "socket": "LGA1151",
+    "cores": 6,
+    "threads": 12,
+    "baseMHz": 3700,
+    "boostMHz": 4700,
+    "l2KB": 0,
+    "l3MB": 12,
+    "tdpW": 95,
+    "nm": 14,
+    "imc": [
+      "DDR4"
+    ],
+    "unlocked": true
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

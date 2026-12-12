@@ -1,0 +1,34 @@
+{
+  "id": "gpu-pny-geforce-gtx-780-ti-oc",
+  "type": "GPU",
+  "brand": "PNY",
+  "name": "GeForce GTX 780 Ti OC",
+  "tier": 10,
+  "year": 2013,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 3,
+    "vramMB": 3072,
+    "vramType": "GDDR5",
+    "busBit": 384,
+    "coreMHz": 928,
+    "boostMHz": 980,
+    "memMHz": 1750,
+    "cores": 2880,
+    "bandwidthGBs": 336,
+    "nm": 28,
+    "tdpW": 250,
+    "directx": "11.0"
+  },
+  "notes": "EVOLVED form of the GTX 780 Ti: factory overclock with a white double-fan cooler. The clocks here are an estimate: please check them. In the game it gives +6% damage over the reference card (game.powerBonus).",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "marksman",
+    "styleWhy": "bandwidth/core-clock = 0.362 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline",
+    "powerBonus": 1.06
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr3-8gb-1866",
+  "type": "RAM",
+  "brand": "Yongxinsheng",
+  "name": "DDR3-1866 8GB",
+  "tier": 6,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR3",
+    "capacityGB": 8,
+    "speedMTs": 1866,
+    "cas": "CL10",
+    "voltage": 1.5,
+    "pins": 240
+  },
+  "notes": "Marketplace brand, blue heat spreader.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

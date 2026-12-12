@@ -1,0 +1,32 @@
+{
+  "id": "cpu-ryzen5-7600x",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Ryzen 5 7600X",
+  "tier": 17,
+  "year": 2022,
+  "checked": false,
+  "family": "Zen 4",
+  "specs": {
+    "socket": "AM5",
+    "cores": 6,
+    "threads": 12,
+    "baseMHz": 4700,
+    "boostMHz": 5300,
+    "l2KB": 0,
+    "l3MB": 32,
+    "tdpW": 105,
+    "nm": 5,
+    "imc": [
+      "DDR5"
+    ],
+    "unlocked": true
+  },
+  "notes": "The picture shows an unnamed Ryzen 7000 chip: it was filed as the 7600X. Change it if it is another model.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

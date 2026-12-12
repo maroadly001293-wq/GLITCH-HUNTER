@@ -1,0 +1,33 @@
+{
+  "id": "gpu-nvidia-geforce-rtx-2060",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce RTX 2060",
+  "tier": 14,
+  "year": 2019,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 3,
+    "vramMB": 6144,
+    "vramType": "GDDR6",
+    "busBit": 192,
+    "coreMHz": 1365,
+    "boostMHz": 1680,
+    "memMHz": 1750,
+    "cores": 1920,
+    "bandwidthGBs": 336,
+    "nm": 12,
+    "tdpW": 160,
+    "directx": "12 Ultimate"
+  },
+  "notes": "The MSI picture was filed as the RTX 2060: please check the model.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "marksman",
+    "styleWhy": "bandwidth/core-clock = 0.246 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

@@ -3,7 +3,7 @@
   "type": "Motherboard",
   "brand": "ASUS",
   "name": "P5Q Deluxe",
-  "tier": 3,
+  "tier": 5,
   "year": 2008,
   "checked": true,
   "specs": {
@@ -22,6 +22,10 @@
   "cpuSupport": [
     {
       "family": "Core 2 Yorkfield",
+      "biosUpdate": false
+    },
+    {
+      "family": "Core 2 Wolfdale",
       "biosUpdate": false
     }
   ],

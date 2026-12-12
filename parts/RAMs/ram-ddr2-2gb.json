@@ -3,7 +3,7 @@
   "type": "RAM",
   "brand": "Kingston",
   "name": "ValueRAM DDR2-800 2GB",
-  "tier": 2,
+  "tier": 4,
   "checked": false,
   "specs": {
     "ddr": "DDR2",

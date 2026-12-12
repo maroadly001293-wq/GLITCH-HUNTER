@@ -3,7 +3,7 @@
   "type": "GPU",
   "brand": "NVIDIA",
   "name": "GeForce RTX 4080 SUPER",
-  "tier": 9,
+  "tier": 18,
   "year": 2024,
   "checked": false,
   "specs": {

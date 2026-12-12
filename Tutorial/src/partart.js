@@ -3,6 +3,7 @@
 //   PartArt.rarityOf(partId)       -> "common" | "uncommon" | "rare" | "epic" | "brilliant" | "legendary"
 //   PartArt.box(partId, cls, big, imgId)  -> a picture box with the glow of its rarity (null if no id).
 //                                     big = true loads the large picture, otherwise the small one.
+//   evolved parts (store-data.js: evolvedFrom) get twinkling stars in the colour of their aura
 //   PartArt.card(type, level)      -> the info card (type = "cpu" | "gpu" | "ram" | "mobo", level = tier)
 //   PartArt.longPress(el, fn)      -> plain DOM long press (Sandbox). PartArt.wasHeld(el) ignores the click after it.
 // The rarity of a part is written in src/store-data.js (rarity: "rare"), NOT worked out from the price,
@@ -44,6 +45,18 @@ const PartArt = (function () {
     img.src = DIR + (big ? "" : "t/") + (imgId || id) + ".webp"; // imgId: the picture file when it is not named like the part (disks)
     img.addEventListener("error", () => el.classList.add("pa-none"));
     el.appendChild(img);
+    // m1: an EVOLVED part (evolvedFrom in store-data.js) twinkles with stars in its aura colour
+    if (data(id).evolvedFrom) {
+      const sp = h("div", "pa-spark");
+      for (let i = 0; i < 7; i++) {
+        const st = document.createElement("i");
+        st.style.left = [4, 90, 48, 18, 78, 96, 30][i] + "%";
+        st.style.top = [10, 22, 94, 78, 62, 82, 2][i] + "%";
+        st.style.animationDelay = (i * 0.27).toFixed(2) + "s";
+        sp.appendChild(st);
+      }
+      el.appendChild(sp);
+    }
     return el;
   }
 
@@ -92,6 +105,11 @@ const PartArt = (function () {
     const year = d.year || (r.part && r.part.year) || "";
     if (year) meta.appendChild(document.createTextNode("   |   " + year));
     el.appendChild(meta);
+    if (d.evolvedFrom) {
+      const rows = Hardware.parts[type] || {};
+      const k = Object.keys(rows).find((x) => rows[x].id === d.evolvedFrom);
+      el.appendChild(h("div", "pa-evo", "\u2605 EVOLVED FORM OF " + (k ? rows[k].short || rows[k].name : "ANOTHER PART")));
+    }
     const pic = box(id, "pa-big", true);
     if (pic) el.appendChild(pic);
     facts(type, r).forEach((f) => {

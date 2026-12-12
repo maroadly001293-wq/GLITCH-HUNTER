@@ -3,7 +3,7 @@
   "type": "GPU",
   "brand": "AMD",
   "name": "Radeon RX 6700 XT",
-  "tier": 8,
+  "tier": 15,
   "year": 2021,
   "checked": false,
   "specs": {

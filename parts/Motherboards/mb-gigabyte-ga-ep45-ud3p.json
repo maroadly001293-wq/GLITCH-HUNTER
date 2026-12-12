@@ -1,0 +1,41 @@
+{
+  "id": "mb-gigabyte-ga-ep45-ud3p",
+  "type": "Motherboard",
+  "brand": "Gigabyte",
+  "name": "GA-EP45-UD3P",
+  "tier": 6,
+  "year": 2008,
+  "checked": false,
+  "cpuSupport": [
+    {
+      "family": "Core 2 Yorkfield",
+      "biosUpdate": false
+    },
+    {
+      "family": "Core 2 Wolfdale",
+      "biosUpdate": false
+    }
+  ],
+  "specs": {
+    "formFactor": "ATX",
+    "overclock": true,
+    "agpMode": null,
+    "agpVoltage": null,
+    "pcieGen": 2,
+    "chipset": "Intel P45 + ICH10R",
+    "socket": "LGA775",
+    "ramType": "DDR2",
+    "ramSlots": 4,
+    "maxRamGB": 16,
+    "ramMaxMTs": 1066,
+    "gpuInterface": "PCIe",
+    "fsbMTs": 1600
+  },
+  "notes": "Dual BIOS, Ultra Durable 3.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

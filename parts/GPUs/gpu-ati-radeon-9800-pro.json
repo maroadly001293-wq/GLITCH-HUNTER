@@ -1,0 +1,35 @@
+{
+  "id": "gpu-ati-radeon-9800-pro",
+  "type": "GPU",
+  "brand": "ATI",
+  "name": "Radeon 9800 Pro",
+  "tier": 4,
+  "year": 2003,
+  "checked": false,
+  "specs": {
+    "interface": "AGP",
+    "pcieGen": null,
+    "agpMode": 8,
+    "agpVoltage": [
+      "1.5V",
+      "0.8V"
+    ],
+    "vramMB": 128,
+    "vramType": "DDR",
+    "busBit": 256,
+    "coreMHz": 380,
+    "memMHz": 340,
+    "bandwidthGBs": 21.8,
+    "nm": 150,
+    "directx": "9.0"
+  },
+  "notes": "AGP 8x. The 256 MB variant also exists; this entry is the 128 MB one.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "assault",
+    "styleWhy": "bandwidth/core-clock = 0.057 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

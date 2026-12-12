@@ -3,7 +3,7 @@
   "type": "RAM",
   "brand": "Kingston",
   "name": "ValueRAM DDR3-1333 4GB",
-  "tier": 3,
+  "tier": 5,
   "checked": false,
   "specs": {
     "ddr": "DDR3",

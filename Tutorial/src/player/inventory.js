@@ -34,11 +34,23 @@ const Inventory = (function () {
     return { ok: true, msg: msg };
   }
 
+  // m1: levels are tiers, and the tiers were renumbered when 27 new parts were added. A save without v:2 holds the OLD
+  // levels (old level -> part id -> new level). The list below is the old order and must never change.
+  const LEGACY = {"cpu": ["cpu-pentium4-2000", "cpu-athlon64-x2-4800", "cpu-core2-quad-q9650", "cpu-phenom2-x6-1100t", "cpu-core-i7-2600k", "cpu-ryzen5-1600", "cpu-core-i9-9900k", "cpu-ryzen9-5950x", "cpu-core-i9-14900k", "cpu-ryzen9-9950x3d"], "gpu": ["gpu-ati-rage-128-pro", "gpu-nvidia-geforce2-mx400", "gpu-ati-radeon-9600-xt", "gpu-nvidia-geforce-8800-gt", "gpu-ati-radeon-hd-4870", "gpu-nvidia-geforce-gtx-750-ti", "gpu-nvidia-geforce-gtx-1060-6gb", "gpu-amd-radeon-rx-6700-xt", "gpu-nvidia-geforce-rtx-4080-super", "gpu-nvidia-geforce-rtx-5090"], "mobo": ["mb-asus-p4b266", "mb-asus-m2n-e", "mb-asus-p5q-deluxe", "mb-gigabyte-ga-890fxa-ud5", "mb-asus-p8p67-pro", "mb-msi-b350-tomahawk", "mb-msi-mpg-z390-gaming-pro-carbon", "mb-asus-rog-crosshair-viii-hero", "mb-msi-mag-z790-tomahawk-wifi", "mb-asus-rog-crosshair-x870e-hero"], "ram": ["ram-ddr1-1gb", "ram-ddr2-2gb", "ram-ddr3-4gb", "ram-ddr3-8gb", "ram-ddr4-8gb", "ram-ddr4-16gb", "ram-ddr4-32gb", "ram-ddr5-16gb", "ram-ddr5-32gb", "ram-ddr5-64gb"]};
+  function fromOld(type, level) {
+    const ids = LEGACY[type];
+    if (!ids || !level) return level;
+    const id = ids[level - 1];
+    const rows = Hardware.parts[type] || {};
+    const k = Object.keys(rows).find((x) => rows[x].id === id);
+    return k ? Number(k) : 0;
+  }
+
   function save() {
     try {
       localStorage.setItem(
         KEY,
-        JSON.stringify({ owned: owned, ram: ram, installed: Hardware.installed })
+        JSON.stringify({ v: 2, owned: owned, ram: ram, installed: Hardware.installed })
       );
     } catch (e) {}
   }
@@ -49,6 +61,12 @@ const Inventory = (function () {
       s = JSON.parse(localStorage.getItem(KEY));
     } catch (e) {}
     if (!s) return;
+    if (s.v !== 2) {
+      // old save: convert the levels (disks keep their numbers)
+      if (s.installed) Object.keys(s.installed).forEach((t) => { if (LEGACY[t]) s.installed[t] = fromOld(t, s.installed[t]) || 1; });
+      if (Array.isArray(s.owned)) s.owned = s.owned.map((p) => (p && LEGACY[p.type] ? { type: p.type, level: fromOld(p.type, p.level) } : p));
+      if (Array.isArray(s.ram)) s.ram = s.ram.map((l) => fromOld("ram", l));
+    }
     if (s.installed) {
       Object.keys(Hardware.installed).forEach((t) => {
         if (has(t, s.installed[t])) Hardware.install(t, s.installed[t]);

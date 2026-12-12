@@ -3,7 +3,7 @@
   "type": "GPU",
   "brand": "NVIDIA",
   "name": "GeForce 8800 GT",
-  "tier": 4,
+  "tier": 6,
   "year": 2007,
   "checked": false,
   "specs": {

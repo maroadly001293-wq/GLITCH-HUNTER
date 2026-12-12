@@ -1,0 +1,31 @@
+{
+  "id": "cpu-core2-duo-e8400",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Core 2 Duo E8400",
+  "tier": 5,
+  "year": 2008,
+  "checked": false,
+  "family": "Core 2 Wolfdale",
+  "specs": {
+    "socket": "LGA775",
+    "cores": 2,
+    "threads": 2,
+    "baseMHz": 3000,
+    "boostMHz": null,
+    "l2KB": 6144,
+    "l3MB": 0,
+    "tdpW": 65,
+    "nm": 45,
+    "imc": null,
+    "unlocked": false,
+    "fsbMTs": 1333
+  },
+  "notes": "Wolfdale, 3.0 GHz, 6MB L2. Both LGA775 boards support it.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

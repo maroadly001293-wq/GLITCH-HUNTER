@@ -76,7 +76,7 @@ const Hardware = (function () {
           const vramPower = 1 + VRAM_STEP * Math.log2(Math.max(32, s.vramMB) / 32);
           row.style = (p.game && p.game.style) || "balanced";
           row.fireMult = st.rate;
-          row.power = Math.round(100 * vramPower * st.dmg);
+          row.power = Math.round(100 * vramPower * st.dmg * ((p.game && p.game.powerBonus) || 1)); // powerBonus: evolved parts (m1)
           row.label = row.power + "%"; // the HUD shows the damage
         } else if (key === "ram") {
           row.gb = s.capacityGB;

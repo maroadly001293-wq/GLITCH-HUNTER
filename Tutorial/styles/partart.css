@@ -123,3 +123,14 @@
 .pa-ask { padding: 4px 2px 8px; color: #e6fff0; font-size: 12px; text-align: center; line-height: 1.35; }
 .pa-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pa-two .pa-close { margin-top: 0; }
+
+/* m1: EVOLVED parts: stars twinkle around the picture, in the colour of the aura (--rb) */
+.pa-spark { position: absolute; inset: -4px; z-index: 3; pointer-events: none; }
+.pa-spark i { position: absolute; width: 9px; height: 9px; margin: -4px 0 0 -4px; background: var(--rb); opacity: 0;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  filter: drop-shadow(0 0 3px var(--rb)); animation: pa-star 1.9s ease-in-out infinite; }
+.st-row .pa-spark i, .bd-slot .pa-spark i, .sbx-slot .pa-spark i { width: 6px; height: 6px; margin: -3px 0 0 -3px; }
+.pa-card .pa-big .pa-spark i { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+.pa-evo { margin-top: 3px; color: var(--rb); font-size: 10px; letter-spacing: 1px; }
+@keyframes pa-star { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
+@media (prefers-reduced-motion: reduce) { .pa-spark i { animation: none !important; opacity: .8; } }

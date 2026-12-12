@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr1-2gb-333",
+  "type": "RAM",
+  "brand": "Generic",
+  "name": "DDR-333 2GB",
+  "tier": 2,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR1",
+    "capacityGB": 2,
+    "speedMTs": 333,
+    "cas": "CL2.5",
+    "voltage": 2.5,
+    "pins": 184
+  },
+  "notes": "No brand on the stick. The P4B266 officially stops at DDR-266 so it would run slower there.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

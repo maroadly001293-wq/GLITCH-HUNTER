@@ -1,0 +1,32 @@
+{
+  "id": "cpu-core-i5-2500k",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Core i5-2500K",
+  "tier": 9,
+  "year": 2011,
+  "checked": false,
+  "family": "Sandy Bridge",
+  "specs": {
+    "socket": "LGA1155",
+    "cores": 4,
+    "threads": 4,
+    "baseMHz": 3300,
+    "boostMHz": 3700,
+    "l2KB": 1024,
+    "l3MB": 6,
+    "tdpW": 95,
+    "nm": 32,
+    "imc": [
+      "DDR3"
+    ],
+    "unlocked": true
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

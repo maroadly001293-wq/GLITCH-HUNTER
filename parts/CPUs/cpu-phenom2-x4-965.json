@@ -1,0 +1,33 @@
+{
+  "id": "cpu-phenom2-x4-965",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Phenom II X4 965 Black Edition",
+  "tier": 7,
+  "year": 2009,
+  "checked": false,
+  "family": "Phenom II Deneb",
+  "specs": {
+    "socket": "AM3",
+    "cores": 4,
+    "threads": 4,
+    "baseMHz": 3400,
+    "boostMHz": null,
+    "l2KB": 2048,
+    "l3MB": 6,
+    "tdpW": 125,
+    "nm": 45,
+    "imc": [
+      "DDR3"
+    ],
+    "unlocked": true,
+    "htMTs": 4000
+  },
+  "notes": "Deneb, 3.4 GHz, 6MB L3. Picture reads HDZ965FBK4DGI.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

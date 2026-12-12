@@ -1,0 +1,32 @@
+{
+  "id": "cpu-ryzen7-2700x",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Ryzen 7 2700X",
+  "tier": 13,
+  "year": 2018,
+  "checked": false,
+  "family": "Zen+",
+  "specs": {
+    "socket": "AM4",
+    "cores": 8,
+    "threads": 16,
+    "baseMHz": 3700,
+    "boostMHz": 4300,
+    "l2KB": 0,
+    "l3MB": 16,
+    "tdpW": 105,
+    "nm": 12,
+    "imc": [
+      "DDR4"
+    ],
+    "unlocked": true
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

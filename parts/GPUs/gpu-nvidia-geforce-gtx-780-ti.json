@@ -1,0 +1,33 @@
+{
+  "id": "gpu-nvidia-geforce-gtx-780-ti",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce GTX 780 Ti",
+  "tier": 9,
+  "year": 2013,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 3,
+    "vramMB": 3072,
+    "vramType": "GDDR5",
+    "busBit": 384,
+    "coreMHz": 875,
+    "boostMHz": 928,
+    "memMHz": 1750,
+    "cores": 2880,
+    "bandwidthGBs": 336,
+    "nm": 28,
+    "tdpW": 250,
+    "directx": "11.0"
+  },
+  "notes": "Reference design (blower cooler). coreMHz is the base clock.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "marksman",
+    "styleWhy": "bandwidth/core-clock = 0.384 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

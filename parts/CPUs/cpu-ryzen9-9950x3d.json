@@ -3,7 +3,7 @@
   "type": "CPU",
   "brand": "AMD",
   "name": "Ryzen 9 9950X3D",
-  "tier": 10,
+  "tier": 20,
   "year": 2025,
   "checked": true,
   "family": "Zen 5",

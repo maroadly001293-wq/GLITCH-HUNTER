@@ -1,0 +1,23 @@
+{
+  "id": "ram-ddr5-32gb-6000",
+  "type": "RAM",
+  "brand": "T-Force",
+  "name": "Delta RGB DDR5-6000 32GB",
+  "tier": 14,
+  "checked": false,
+  "specs": {
+    "ddr": "DDR5",
+    "capacityGB": 32,
+    "speedMTs": 6000,
+    "cas": "CL38",
+    "voltage": 1.25,
+    "pins": 288
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

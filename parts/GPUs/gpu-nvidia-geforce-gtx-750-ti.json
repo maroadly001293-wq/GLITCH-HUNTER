@@ -3,7 +3,7 @@
   "type": "GPU",
   "brand": "NVIDIA",
   "name": "GeForce GTX 750 Ti",
-  "tier": 6,
+  "tier": 8,
   "year": 2014,
   "checked": false,
   "specs": {

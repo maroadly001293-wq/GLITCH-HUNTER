@@ -1,0 +1,32 @@
+{
+  "id": "cpu-ryzen7-7800x3d",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Ryzen 7 7800X3D",
+  "tier": 18,
+  "year": 2023,
+  "checked": false,
+  "family": "Zen 4",
+  "specs": {
+    "socket": "AM5",
+    "cores": 8,
+    "threads": 16,
+    "baseMHz": 4200,
+    "boostMHz": 5000,
+    "l2KB": 0,
+    "l3MB": 96,
+    "tdpW": 120,
+    "nm": 5,
+    "imc": [
+      "DDR5"
+    ],
+    "unlocked": false
+  },
+  "notes": "96MB L3 with 3D V-Cache. Multiplier locked.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

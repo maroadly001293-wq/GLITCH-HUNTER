@@ -34,11 +34,42 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "cpu-pentium4-2400c",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Pentium 4 2.4C GHz (Northwood, 800 FSB)",
+  "tier": 2,
+  "year": 2003,
+  "checked": false,
+  "family": "Pentium 4 Northwood C",
+  "specs": {
+   "socket": "Socket 478",
+   "cores": 1,
+   "threads": 2,
+   "baseMHz": 2400,
+   "boostMHz": null,
+   "l2KB": 512,
+   "l3MB": 0,
+   "tdpW": 68,
+   "nm": 130,
+   "imc": null,
+   "unlocked": false,
+   "fsbMTs": 800
+  },
+  "notes": "SL6WF, Hyper-Threading, 800 MT/s bus. The P4B266 only knows 400/533 buses, so this one needs the P4P800-X. TDP is from memory: please check.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "cpu-athlon64-x2-4800",
   "type": "CPU",
   "brand": "AMD",
   "name": "Athlon 64 X2 4800+ (Windsor, AM2)",
-  "tier": 2,
+  "tier": 3,
   "year": 2006,
   "checked": true,
   "family": "Athlon 64 X2 Windsor",
@@ -69,11 +100,75 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "cpu-athlon64-x2-5600",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Athlon 64 X2 5600+ (Windsor, AM2)",
+  "tier": 4,
+  "year": 2006,
+  "checked": false,
+  "family": "Athlon 64 X2 Windsor",
+  "specs": {
+   "socket": "AM2",
+   "cores": 2,
+   "threads": 2,
+   "baseMHz": 2800,
+   "boostMHz": null,
+   "l2KB": 2048,
+   "l3MB": 0,
+   "tdpW": 89,
+   "nm": 90,
+   "imc": [
+    "DDR2"
+   ],
+   "unlocked": false,
+   "htMTs": 2000
+  },
+  "notes": "Windsor 2.8 GHz, 2x1MB. Picture reads ADA5600IAA6CZ.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
+  "id": "cpu-core2-duo-e8400",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Core 2 Duo E8400",
+  "tier": 5,
+  "year": 2008,
+  "checked": false,
+  "family": "Core 2 Wolfdale",
+  "specs": {
+   "socket": "LGA775",
+   "cores": 2,
+   "threads": 2,
+   "baseMHz": 3000,
+   "boostMHz": null,
+   "l2KB": 6144,
+   "l3MB": 0,
+   "tdpW": 65,
+   "nm": 45,
+   "imc": null,
+   "unlocked": false,
+   "fsbMTs": 1333
+  },
+  "notes": "Wolfdale, 3.0 GHz, 6MB L2. Both LGA775 boards support it.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "cpu-core2-quad-q9650",
   "type": "CPU",
   "brand": "Intel",
   "name": "Core 2 Quad Q9650",
-  "tier": 3,
+  "tier": 6,
   "year": 2008,
   "checked": false,
   "family": "Core 2 Yorkfield",
@@ -100,11 +195,44 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "cpu-phenom2-x4-965",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Phenom II X4 965 Black Edition",
+  "tier": 7,
+  "year": 2009,
+  "checked": false,
+  "family": "Phenom II Deneb",
+  "specs": {
+   "socket": "AM3",
+   "cores": 4,
+   "threads": 4,
+   "baseMHz": 3400,
+   "boostMHz": null,
+   "l2KB": 2048,
+   "l3MB": 6,
+   "tdpW": 125,
+   "nm": 45,
+   "imc": [
+    "DDR3"
+   ],
+   "unlocked": true,
+   "htMTs": 4000
+  },
+  "notes": "Deneb, 3.4 GHz, 6MB L3. Picture reads HDZ965FBK4DGI.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "cpu-phenom2-x6-1100t",
   "type": "CPU",
   "brand": "AMD",
   "name": "Phenom II X6 1100T Black Edition",
-  "tier": 4,
+  "tier": 8,
   "year": 2010,
   "checked": false,
   "family": "Phenom II Thuban",
@@ -133,11 +261,43 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "cpu-core-i5-2500k",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Core i5-2500K",
+  "tier": 9,
+  "year": 2011,
+  "checked": false,
+  "family": "Sandy Bridge",
+  "specs": {
+   "socket": "LGA1155",
+   "cores": 4,
+   "threads": 4,
+   "baseMHz": 3300,
+   "boostMHz": 3700,
+   "l2KB": 1024,
+   "l3MB": 6,
+   "tdpW": 95,
+   "nm": 32,
+   "imc": [
+    "DDR3"
+   ],
+   "unlocked": true
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "cpu-core-i7-2600k",
   "type": "CPU",
   "brand": "Intel",
   "name": "Core i7-2600K",
-  "tier": 5,
+  "tier": 10,
   "year": 2011,
   "checked": false,
   "family": "Sandy Bridge",
@@ -170,7 +330,7 @@ window.PARTS_DATA = [
   "type": "CPU",
   "brand": "AMD",
   "name": "Ryzen 5 1600",
-  "tier": 6,
+  "tier": 11,
   "year": 2017,
   "checked": false,
   "family": "Zen",
@@ -198,11 +358,75 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "cpu-core-i7-8700k",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Core i7-8700K",
+  "tier": 12,
+  "year": 2017,
+  "checked": false,
+  "family": "Coffee Lake",
+  "specs": {
+   "socket": "LGA1151",
+   "cores": 6,
+   "threads": 12,
+   "baseMHz": 3700,
+   "boostMHz": 4700,
+   "l2KB": 0,
+   "l3MB": 12,
+   "tdpW": 95,
+   "nm": 14,
+   "imc": [
+    "DDR4"
+   ],
+   "unlocked": true
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
+  "id": "cpu-ryzen7-2700x",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Ryzen 7 2700X",
+  "tier": 13,
+  "year": 2018,
+  "checked": false,
+  "family": "Zen+",
+  "specs": {
+   "socket": "AM4",
+   "cores": 8,
+   "threads": 16,
+   "baseMHz": 3700,
+   "boostMHz": 4300,
+   "l2KB": 0,
+   "l3MB": 16,
+   "tdpW": 105,
+   "nm": 12,
+   "imc": [
+    "DDR4"
+   ],
+   "unlocked": true
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "cpu-core-i9-9900k",
   "type": "CPU",
   "brand": "Intel",
   "name": "Core i9-9900K",
-  "tier": 7,
+  "tier": 14,
   "year": 2018,
   "checked": false,
   "family": "Coffee Lake Refresh",
@@ -231,11 +455,44 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "cpu-core-i5-12400",
+  "type": "CPU",
+  "brand": "Intel",
+  "name": "Core i5-12400",
+  "tier": 15,
+  "year": 2022,
+  "checked": false,
+  "family": "Alder Lake",
+  "specs": {
+   "socket": "LGA1700",
+   "cores": 6,
+   "threads": 12,
+   "baseMHz": 2500,
+   "boostMHz": 4400,
+   "l2KB": 0,
+   "l3MB": 18,
+   "tdpW": 65,
+   "nm": 10,
+   "imc": [
+    "DDR5",
+    "DDR4"
+   ],
+   "unlocked": false
+  },
+  "notes": "6 performance cores, no efficiency cores. Intel 7 process.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "cpu-ryzen9-5950x",
   "type": "CPU",
   "brand": "AMD",
   "name": "Ryzen 9 5950X",
-  "tier": 8,
+  "tier": 16,
   "year": 2020,
   "checked": false,
   "family": "Zen 3",
@@ -263,11 +520,75 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "cpu-ryzen5-7600x",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Ryzen 5 7600X",
+  "tier": 17,
+  "year": 2022,
+  "checked": false,
+  "family": "Zen 4",
+  "specs": {
+   "socket": "AM5",
+   "cores": 6,
+   "threads": 12,
+   "baseMHz": 4700,
+   "boostMHz": 5300,
+   "l2KB": 0,
+   "l3MB": 32,
+   "tdpW": 105,
+   "nm": 5,
+   "imc": [
+    "DDR5"
+   ],
+   "unlocked": true
+  },
+  "notes": "The picture shows an unnamed Ryzen 7000 chip: it was filed as the 7600X. Change it if it is another model.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
+  "id": "cpu-ryzen7-7800x3d",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Ryzen 7 7800X3D",
+  "tier": 18,
+  "year": 2023,
+  "checked": false,
+  "family": "Zen 4",
+  "specs": {
+   "socket": "AM5",
+   "cores": 8,
+   "threads": 16,
+   "baseMHz": 4200,
+   "boostMHz": 5000,
+   "l2KB": 0,
+   "l3MB": 96,
+   "tdpW": 120,
+   "nm": 5,
+   "imc": [
+    "DDR5"
+   ],
+   "unlocked": false
+  },
+  "notes": "96MB L3 with 3D V-Cache. Multiplier locked.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "cpu-core-i9-14900k",
   "type": "CPU",
   "brand": "Intel",
   "name": "Core i9-14900K",
-  "tier": 9,
+  "tier": 19,
   "year": 2023,
   "checked": true,
   "family": "Raptor Lake Refresh",
@@ -313,7 +634,7 @@ window.PARTS_DATA = [
   "type": "CPU",
   "brand": "AMD",
   "name": "Ryzen 9 9950X3D",
-  "tier": 10,
+  "tier": 20,
   "year": 2025,
   "checked": true,
   "family": "Zen 5",
@@ -453,11 +774,81 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "gpu-ati-radeon-9800-pro",
+  "type": "GPU",
+  "brand": "ATI",
+  "name": "Radeon 9800 Pro",
+  "tier": 4,
+  "year": 2003,
+  "checked": false,
+  "specs": {
+   "interface": "AGP",
+   "pcieGen": null,
+   "agpMode": 8,
+   "agpVoltage": [
+    "1.5V",
+    "0.8V"
+   ],
+   "vramMB": 128,
+   "vramType": "DDR",
+   "busBit": 256,
+   "coreMHz": 380,
+   "memMHz": 340,
+   "bandwidthGBs": 21.8,
+   "nm": 150,
+   "directx": "9.0"
+  },
+  "notes": "AGP 8x. The 256 MB variant also exists; this entry is the 128 MB one.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null,
+   "style": "assault",
+   "styleWhy": "bandwidth/core-clock = 0.057 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+ },
+ {
+  "id": "gpu-nvidia-geforce-6800-gt",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce 6800 GT",
+  "tier": 5,
+  "year": 2004,
+  "checked": false,
+  "specs": {
+   "interface": "AGP",
+   "pcieGen": null,
+   "agpMode": 8,
+   "agpVoltage": [
+    "1.5V",
+    "0.8V"
+   ],
+   "vramMB": 256,
+   "vramType": "GDDR3",
+   "busBit": 256,
+   "coreMHz": 350,
+   "memMHz": 500,
+   "bandwidthGBs": 32,
+   "nm": 130,
+   "directx": "9.0c"
+  },
+  "notes": "AGP 8x. The mermaid picture was filed as the 6800 GT: please check the model on the box.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null,
+   "style": "balanced",
+   "styleWhy": "bandwidth/core-clock = 0.091 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+ },
+ {
   "id": "gpu-nvidia-geforce-8800-gt",
   "type": "GPU",
   "brand": "NVIDIA",
   "name": "GeForce 8800 GT",
-  "tier": 4,
+  "tier": 6,
   "year": 2007,
   "checked": false,
   "specs": {
@@ -490,7 +881,7 @@ window.PARTS_DATA = [
   "type": "GPU",
   "brand": "AMD",
   "name": "Radeon HD 4870",
-  "tier": 5,
+  "tier": 7,
   "year": 2008,
   "checked": false,
   "specs": {
@@ -522,7 +913,7 @@ window.PARTS_DATA = [
   "type": "GPU",
   "brand": "NVIDIA",
   "name": "GeForce GTX 750 Ti",
-  "tier": 6,
+  "tier": 8,
   "year": 2014,
   "checked": false,
   "specs": {
@@ -550,11 +941,111 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "gpu-nvidia-geforce-gtx-780-ti",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce GTX 780 Ti",
+  "tier": 9,
+  "year": 2013,
+  "checked": false,
+  "specs": {
+   "interface": "PCIe",
+   "pcieGen": 3,
+   "vramMB": 3072,
+   "vramType": "GDDR5",
+   "busBit": 384,
+   "coreMHz": 875,
+   "boostMHz": 928,
+   "memMHz": 1750,
+   "cores": 2880,
+   "bandwidthGBs": 336,
+   "nm": 28,
+   "tdpW": 250,
+   "directx": "11.0"
+  },
+  "notes": "Reference design (blower cooler). coreMHz is the base clock.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null,
+   "style": "marksman",
+   "styleWhy": "bandwidth/core-clock = 0.384 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+ },
+ {
+  "id": "gpu-pny-geforce-gtx-780-ti-oc",
+  "type": "GPU",
+  "brand": "PNY",
+  "name": "GeForce GTX 780 Ti OC",
+  "tier": 10,
+  "year": 2013,
+  "checked": false,
+  "specs": {
+   "interface": "PCIe",
+   "pcieGen": 3,
+   "vramMB": 3072,
+   "vramType": "GDDR5",
+   "busBit": 384,
+   "coreMHz": 928,
+   "boostMHz": 980,
+   "memMHz": 1750,
+   "cores": 2880,
+   "bandwidthGBs": 336,
+   "nm": 28,
+   "tdpW": 250,
+   "directx": "11.0"
+  },
+  "notes": "EVOLVED form of the GTX 780 Ti: factory overclock with a white double-fan cooler. The clocks here are an estimate: please check them. In the game it gives +6% damage over the reference card (game.powerBonus).",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null,
+   "style": "marksman",
+   "styleWhy": "bandwidth/core-clock = 0.362 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline",
+   "powerBonus": 1.06
+  }
+ },
+ {
+  "id": "gpu-nvidia-geforce-gtx-970",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce GTX 970",
+  "tier": 11,
+  "year": 2014,
+  "checked": false,
+  "specs": {
+   "interface": "PCIe",
+   "pcieGen": 3,
+   "vramMB": 4096,
+   "vramType": "GDDR5",
+   "busBit": 256,
+   "coreMHz": 1050,
+   "boostMHz": 1178,
+   "memMHz": 1750,
+   "cores": 1664,
+   "bandwidthGBs": 224,
+   "nm": 28,
+   "tdpW": 145,
+   "directx": "12"
+  },
+  "notes": "4 GB, of which the last 0.5 GB is slow.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null,
+   "style": "marksman",
+   "styleWhy": "bandwidth/core-clock = 0.213 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+ },
+ {
   "id": "gpu-nvidia-geforce-gtx-1060-6gb",
   "type": "GPU",
   "brand": "NVIDIA",
   "name": "GeForce GTX 1060 6GB",
-  "tier": 7,
+  "tier": 12,
   "year": 2016,
   "checked": false,
   "specs": {
@@ -582,11 +1073,77 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "gpu-amd-radeon-rx-580",
+  "type": "GPU",
+  "brand": "AMD",
+  "name": "Radeon RX 580",
+  "tier": 13,
+  "year": 2017,
+  "checked": false,
+  "specs": {
+   "interface": "PCIe",
+   "pcieGen": 3,
+   "vramMB": 8192,
+   "vramType": "GDDR5",
+   "busBit": 256,
+   "coreMHz": 1257,
+   "boostMHz": 1340,
+   "memMHz": 2000,
+   "cores": 2304,
+   "bandwidthGBs": 256,
+   "nm": 14,
+   "tdpW": 185,
+   "directx": "12"
+  },
+  "notes": "The ASRock picture was filed as the RX 580: please check the model.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null,
+   "style": "marksman",
+   "styleWhy": "bandwidth/core-clock = 0.204 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+ },
+ {
+  "id": "gpu-nvidia-geforce-rtx-2060",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce RTX 2060",
+  "tier": 14,
+  "year": 2019,
+  "checked": false,
+  "specs": {
+   "interface": "PCIe",
+   "pcieGen": 3,
+   "vramMB": 6144,
+   "vramType": "GDDR6",
+   "busBit": 192,
+   "coreMHz": 1365,
+   "boostMHz": 1680,
+   "memMHz": 1750,
+   "cores": 1920,
+   "bandwidthGBs": 336,
+   "nm": 12,
+   "tdpW": 160,
+   "directx": "12 Ultimate"
+  },
+  "notes": "The MSI picture was filed as the RTX 2060: please check the model.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null,
+   "style": "marksman",
+   "styleWhy": "bandwidth/core-clock = 0.246 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+ },
+ {
   "id": "gpu-amd-radeon-rx-6700-xt",
   "type": "GPU",
   "brand": "AMD",
   "name": "Radeon RX 6700 XT",
-  "tier": 8,
+  "tier": 15,
   "year": 2021,
   "checked": false,
   "specs": {
@@ -614,11 +1171,77 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "gpu-nvidia-geforce-rtx-3070",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce RTX 3070",
+  "tier": 16,
+  "year": 2020,
+  "checked": false,
+  "specs": {
+   "interface": "PCIe",
+   "pcieGen": 4,
+   "vramMB": 8192,
+   "vramType": "GDDR6",
+   "busBit": 256,
+   "coreMHz": 1500,
+   "boostMHz": 1725,
+   "memMHz": 1750,
+   "cores": 5888,
+   "bandwidthGBs": 448,
+   "nm": 8,
+   "tdpW": 220,
+   "directx": "12 Ultimate"
+  },
+  "notes": "The Gigabyte picture was filed as the RTX 3070: please check the model.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null,
+   "style": "marksman",
+   "styleWhy": "bandwidth/core-clock = 0.299 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+ },
+ {
+  "id": "gpu-nvidia-geforce-rtx-4070",
+  "type": "GPU",
+  "brand": "NVIDIA",
+  "name": "GeForce RTX 4070",
+  "tier": 17,
+  "year": 2023,
+  "checked": false,
+  "specs": {
+   "interface": "PCIe",
+   "pcieGen": 4,
+   "vramMB": 12288,
+   "vramType": "GDDR6X",
+   "busBit": 192,
+   "coreMHz": 1920,
+   "boostMHz": 2475,
+   "memMHz": 1313,
+   "cores": 5888,
+   "bandwidthGBs": 504,
+   "nm": 5,
+   "tdpW": 200,
+   "directx": "12 Ultimate"
+  },
+  "notes": "MSI Gaming X Trio picture.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null,
+   "style": "marksman",
+   "styleWhy": "bandwidth/core-clock = 0.263 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+ },
+ {
   "id": "gpu-nvidia-geforce-rtx-4080-super",
   "type": "GPU",
   "brand": "NVIDIA",
   "name": "GeForce RTX 4080 SUPER",
-  "tier": 9,
+  "tier": 18,
   "year": 2024,
   "checked": false,
   "specs": {
@@ -650,7 +1273,7 @@ window.PARTS_DATA = [
   "type": "GPU",
   "brand": "NVIDIA",
   "name": "GeForce RTX 5090",
-  "tier": 10,
+  "tier": 19,
   "year": 2025,
   "checked": false,
   "specs": {
@@ -720,11 +1343,55 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "mb-asus-p4p800-x",
+  "type": "Motherboard",
+  "brand": "ASUS",
+  "name": "P4P800-X",
+  "tier": 2,
+  "year": 2003,
+  "checked": false,
+  "cpuSupport": [
+   {
+    "family": "Pentium 4 Northwood",
+    "biosUpdate": false
+   },
+   {
+    "family": "Pentium 4 Northwood C",
+    "biosUpdate": false
+   }
+  ],
+  "specs": {
+   "formFactor": "ATX",
+   "overclock": true,
+   "agpMode": 8,
+   "agpVoltage": [
+    "1.5V",
+    "0.8V"
+   ],
+   "pcieGen": null,
+   "chipset": "Intel 865PE + ICH5",
+   "socket": "Socket 478",
+   "ramType": "DDR1",
+   "ramSlots": 3,
+   "maxRamGB": 3,
+   "ramMaxMTs": 400,
+   "gpuInterface": "AGP",
+   "fsbMTs": 800
+  },
+  "notes": "Takes the 800 MT/s bus, so it is the only board for the Pentium 4 2.4C. Model read from the board silkscreen: please check.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "mb-asus-m2n-e",
   "type": "Motherboard",
   "brand": "ASUS",
   "name": "M2N-E",
-  "tier": 2,
+  "tier": 3,
   "year": 2006,
   "checked": true,
   "specs": {
@@ -756,11 +1423,47 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "mb-asus-m2n32-sli-deluxe",
+  "type": "Motherboard",
+  "brand": "ASUS",
+  "name": "M2N32-SLI Deluxe",
+  "tier": 4,
+  "year": 2006,
+  "checked": false,
+  "cpuSupport": [
+   {
+    "family": "Athlon 64 X2 Windsor",
+    "biosUpdate": false
+   }
+  ],
+  "specs": {
+   "formFactor": "ATX",
+   "overclock": true,
+   "agpMode": null,
+   "agpVoltage": null,
+   "pcieGen": 1,
+   "chipset": "NVIDIA nForce 590 SLI",
+   "socket": "AM2",
+   "ramType": "DDR2",
+   "ramSlots": 4,
+   "maxRamGB": 8,
+   "ramMaxMTs": 800,
+   "gpuInterface": "PCIe"
+  },
+  "notes": "Two PCIe x16 slots (SLI), only one is used by the game.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "mb-asus-p5q-deluxe",
   "type": "Motherboard",
   "brand": "ASUS",
   "name": "P5Q Deluxe",
-  "tier": 3,
+  "tier": 5,
   "year": 2008,
   "checked": true,
   "specs": {
@@ -780,6 +1483,10 @@ window.PARTS_DATA = [
    {
     "family": "Core 2 Yorkfield",
     "biosUpdate": false
+   },
+   {
+    "family": "Core 2 Wolfdale",
+    "biosUpdate": false
    }
   ],
   "notes": "DDR2-1200 is overclocked speed; 1066/800/667 are official.",
@@ -793,11 +1500,52 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "mb-gigabyte-ga-ep45-ud3p",
+  "type": "Motherboard",
+  "brand": "Gigabyte",
+  "name": "GA-EP45-UD3P",
+  "tier": 6,
+  "year": 2008,
+  "checked": false,
+  "cpuSupport": [
+   {
+    "family": "Core 2 Yorkfield",
+    "biosUpdate": false
+   },
+   {
+    "family": "Core 2 Wolfdale",
+    "biosUpdate": false
+   }
+  ],
+  "specs": {
+   "formFactor": "ATX",
+   "overclock": true,
+   "agpMode": null,
+   "agpVoltage": null,
+   "pcieGen": 2,
+   "chipset": "Intel P45 + ICH10R",
+   "socket": "LGA775",
+   "ramType": "DDR2",
+   "ramSlots": 4,
+   "maxRamGB": 16,
+   "ramMaxMTs": 1066,
+   "gpuInterface": "PCIe",
+   "fsbMTs": 1600
+  },
+  "notes": "Dual BIOS, Ultra Durable 3.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "mb-gigabyte-ga-890fxa-ud5",
   "type": "Motherboard",
   "brand": "GIGABYTE",
   "name": "GA-890FXA-UD5",
-  "tier": 4,
+  "tier": 7,
   "year": 2010,
   "checked": true,
   "specs": {
@@ -816,6 +1564,10 @@ window.PARTS_DATA = [
    {
     "family": "Phenom II Thuban",
     "biosUpdate": false
+   },
+   {
+    "family": "Phenom II Deneb",
+    "biosUpdate": false
    }
   ],
   "notes": "Board revisions 2.0/2.1/3.0/3.1 exist; 125-140W CPUs supported. DDR3-2000 is overclock speed.",
@@ -833,7 +1585,7 @@ window.PARTS_DATA = [
   "type": "Motherboard",
   "brand": "ASUS",
   "name": "P8P67 PRO",
-  "tier": 5,
+  "tier": 8,
   "year": 2011,
   "checked": true,
   "specs": {
@@ -869,7 +1621,7 @@ window.PARTS_DATA = [
   "type": "Motherboard",
   "brand": "MSI",
   "name": "B350 TOMAHAWK",
-  "tier": 6,
+  "tier": 9,
   "year": 2017,
   "checked": true,
   "specs": {
@@ -918,7 +1670,7 @@ window.PARTS_DATA = [
   "type": "Motherboard",
   "brand": "MSI",
   "name": "MPG Z390 GAMING PRO CARBON",
-  "tier": 7,
+  "tier": 10,
   "year": 2018,
   "checked": true,
   "specs": {
@@ -958,7 +1710,7 @@ window.PARTS_DATA = [
   "type": "Motherboard",
   "brand": "ASUS",
   "name": "ROG Crosshair VIII Hero",
-  "tier": 8,
+  "tier": 11,
   "year": 2019,
   "checked": true,
   "specs": {
@@ -1002,7 +1754,7 @@ window.PARTS_DATA = [
   "type": "Motherboard",
   "brand": "MSI",
   "name": "MAG Z790 TOMAHAWK WIFI (DDR5)",
-  "tier": 9,
+  "tier": 12,
   "year": 2022,
   "checked": true,
   "specs": {
@@ -1046,7 +1798,7 @@ window.PARTS_DATA = [
   "type": "Motherboard",
   "brand": "ASUS",
   "name": "ROG Crosshair X870E Hero",
-  "tier": 10,
+  "tier": 13,
   "year": 2024,
   "checked": true,
   "specs": {
@@ -1106,11 +1858,57 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "ram-ddr1-2gb-333",
+  "type": "RAM",
+  "brand": "Generic",
+  "name": "DDR-333 2GB",
+  "tier": 2,
+  "checked": false,
+  "specs": {
+   "ddr": "DDR1",
+   "capacityGB": 2,
+   "speedMTs": 333,
+   "cas": "CL2.5",
+   "voltage": 2.5,
+   "pins": 184
+  },
+  "notes": "No brand on the stick. The P4B266 officially stops at DDR-266 so it would run slower there.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
+  "id": "ram-ddr2-1gb",
+  "type": "RAM",
+  "brand": "Kingston",
+  "name": "ValueRAM DDR2-667 1GB",
+  "tier": 3,
+  "checked": false,
+  "specs": {
+   "ddr": "DDR2",
+   "capacityGB": 1,
+   "speedMTs": 667,
+   "cas": "CL5",
+   "voltage": 1.8,
+   "pins": 240
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "ram-ddr2-2gb",
   "type": "RAM",
   "brand": "Kingston",
   "name": "ValueRAM DDR2-800 2GB",
-  "tier": 2,
+  "tier": 4,
   "checked": false,
   "specs": {
    "ddr": "DDR2",
@@ -1133,7 +1931,7 @@ window.PARTS_DATA = [
   "type": "RAM",
   "brand": "Kingston",
   "name": "ValueRAM DDR3-1333 4GB",
-  "tier": 3,
+  "tier": 5,
   "checked": false,
   "specs": {
    "ddr": "DDR3",
@@ -1152,11 +1950,34 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "ram-ddr3-8gb-1866",
+  "type": "RAM",
+  "brand": "Yongxinsheng",
+  "name": "DDR3-1866 8GB",
+  "tier": 6,
+  "checked": false,
+  "specs": {
+   "ddr": "DDR3",
+   "capacityGB": 8,
+   "speedMTs": 1866,
+   "cas": "CL10",
+   "voltage": 1.5,
+   "pins": 240
+  },
+  "notes": "Marketplace brand, blue heat spreader.",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "ram-ddr3-8gb",
   "type": "RAM",
   "brand": "Corsair",
   "name": "Vengeance DDR3-1600 8GB",
-  "tier": 4,
+  "tier": 7,
   "checked": false,
   "specs": {
    "ddr": "DDR3",
@@ -1179,7 +2000,7 @@ window.PARTS_DATA = [
   "type": "RAM",
   "brand": "Corsair",
   "name": "Vengeance LPX DDR4-2666 8GB",
-  "tier": 5,
+  "tier": 8,
   "checked": false,
   "specs": {
    "ddr": "DDR4",
@@ -1202,7 +2023,7 @@ window.PARTS_DATA = [
   "type": "RAM",
   "brand": "G.SKILL",
   "name": "Ripjaws V DDR4-3200 16GB",
-  "tier": 6,
+  "tier": 9,
   "checked": false,
   "specs": {
    "ddr": "DDR4",
@@ -1221,11 +2042,34 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "ram-ddr4-16gb-3600",
+  "type": "RAM",
+  "brand": "Kingston",
+  "name": "FURY Beast RGB DDR4-3600 16GB",
+  "tier": 10,
+  "checked": false,
+  "specs": {
+   "ddr": "DDR4",
+   "capacityGB": 16,
+   "speedMTs": 3600,
+   "cas": "CL17",
+   "voltage": 1.35,
+   "pins": 288
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "ram-ddr4-32gb",
   "type": "RAM",
   "brand": "Samsung",
   "name": "DDR4-3200 32GB UDIMM",
-  "tier": 7,
+  "tier": 11,
   "checked": false,
   "specs": {
    "ddr": "DDR4",
@@ -1248,7 +2092,7 @@ window.PARTS_DATA = [
   "type": "RAM",
   "brand": "Crucial",
   "name": "DDR5-5600 16GB (CT16G56C46U5)",
-  "tier": 8,
+  "tier": 12,
   "checked": true,
   "specs": {
    "ddr": "DDR5",
@@ -1273,7 +2117,7 @@ window.PARTS_DATA = [
   "type": "RAM",
   "brand": "Crucial",
   "name": "DDR5-5600 32GB (CT32G56C46U5)",
-  "tier": 9,
+  "tier": 13,
   "checked": false,
   "specs": {
    "ddr": "DDR5",
@@ -1292,11 +2136,34 @@ window.PARTS_DATA = [
   }
  },
  {
+  "id": "ram-ddr5-32gb-6000",
+  "type": "RAM",
+  "brand": "T-Force",
+  "name": "Delta RGB DDR5-6000 32GB",
+  "tier": 14,
+  "checked": false,
+  "specs": {
+   "ddr": "DDR5",
+   "capacityGB": 32,
+   "speedMTs": 6000,
+   "cas": "CL38",
+   "voltage": 1.25,
+   "pins": 288
+  },
+  "notes": "",
+  "sources": [],
+  "game": {
+   "price": null,
+   "unlock": null,
+   "storage": null
+  }
+ },
+ {
   "id": "ram-ddr5-64gb",
   "type": "RAM",
   "brand": "Crucial",
   "name": "DDR5-5600 64GB (CT64G56C46U5)",
-  "tier": 10,
+  "tier": 15,
   "checked": true,
   "specs": {
    "ddr": "DDR5",

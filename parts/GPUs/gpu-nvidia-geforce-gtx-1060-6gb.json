@@ -3,7 +3,7 @@
   "type": "GPU",
   "brand": "NVIDIA",
   "name": "GeForce GTX 1060 6GB",
-  "tier": 7,
+  "tier": 12,
   "year": 2016,
   "checked": false,
   "specs": {

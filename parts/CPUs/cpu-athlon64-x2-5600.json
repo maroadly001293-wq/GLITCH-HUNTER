@@ -1,0 +1,33 @@
+{
+  "id": "cpu-athlon64-x2-5600",
+  "type": "CPU",
+  "brand": "AMD",
+  "name": "Athlon 64 X2 5600+ (Windsor, AM2)",
+  "tier": 4,
+  "year": 2006,
+  "checked": false,
+  "family": "Athlon 64 X2 Windsor",
+  "specs": {
+    "socket": "AM2",
+    "cores": 2,
+    "threads": 2,
+    "baseMHz": 2800,
+    "boostMHz": null,
+    "l2KB": 2048,
+    "l3MB": 0,
+    "tdpW": 89,
+    "nm": 90,
+    "imc": [
+      "DDR2"
+    ],
+    "unlocked": false,
+    "htMTs": 2000
+  },
+  "notes": "Windsor 2.8 GHz, 2x1MB. Picture reads ADA5600IAA6CZ.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}

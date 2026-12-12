@@ -1,0 +1,33 @@
+{
+  "id": "gpu-amd-radeon-rx-580",
+  "type": "GPU",
+  "brand": "AMD",
+  "name": "Radeon RX 580",
+  "tier": 13,
+  "year": 2017,
+  "checked": false,
+  "specs": {
+    "interface": "PCIe",
+    "pcieGen": 3,
+    "vramMB": 8192,
+    "vramType": "GDDR5",
+    "busBit": 256,
+    "coreMHz": 1257,
+    "boostMHz": 1340,
+    "memMHz": 2000,
+    "cores": 2304,
+    "bandwidthGBs": 256,
+    "nm": 14,
+    "tdpW": 185,
+    "directx": "12"
+  },
+  "notes": "The ASRock picture was filed as the RX 580: please check the model.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null,
+    "style": "marksman",
+    "styleWhy": "bandwidth/core-clock = 0.204 (<0.09 assault, 0.09-0.2 balanced, >0.2 marksman); tier 1 is always the balanced baseline"
+  }
+}

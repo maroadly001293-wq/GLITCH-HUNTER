@@ -3,7 +3,7 @@
   "type": "CPU",
   "brand": "Intel",
   "name": "Core 2 Quad Q9650",
-  "tier": 3,
+  "tier": 6,
   "year": 2008,
   "checked": false,
   "family": "Core 2 Yorkfield",

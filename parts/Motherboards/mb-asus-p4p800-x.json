@@ -1,0 +1,44 @@
+{
+  "id": "mb-asus-p4p800-x",
+  "type": "Motherboard",
+  "brand": "ASUS",
+  "name": "P4P800-X",
+  "tier": 2,
+  "year": 2003,
+  "checked": false,
+  "cpuSupport": [
+    {
+      "family": "Pentium 4 Northwood",
+      "biosUpdate": false
+    },
+    {
+      "family": "Pentium 4 Northwood C",
+      "biosUpdate": false
+    }
+  ],
+  "specs": {
+    "formFactor": "ATX",
+    "overclock": true,
+    "agpMode": 8,
+    "agpVoltage": [
+      "1.5V",
+      "0.8V"
+    ],
+    "pcieGen": null,
+    "chipset": "Intel 865PE + ICH5",
+    "socket": "Socket 478",
+    "ramType": "DDR1",
+    "ramSlots": 3,
+    "maxRamGB": 3,
+    "ramMaxMTs": 400,
+    "gpuInterface": "AGP",
+    "fsbMTs": 800
+  },
+  "notes": "Takes the 800 MT/s bus, so it is the only board for the Pentium 4 2.4C. Model read from the board silkscreen: please check.",
+  "sources": [],
+  "game": {
+    "price": null,
+    "unlock": null,
+    "storage": null
+  }
+}
