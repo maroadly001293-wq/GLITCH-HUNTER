@@ -66,6 +66,19 @@ const BrowserNotify = (function () {
   };
 })();
 
+// k3: one raid card (inside its chapter)
+const RaidsOpen = {};
+function buildRaidCard(parent, r, b) {
+  const c = b.el("div", "br-card");
+  c.appendChild(b.el("b", "", "Stage " + r.stage + " - " + r.stageName));
+  c.appendChild(b.el("div", "", "Map: " + r.mapName));
+  c.appendChild(b.el("small", "br-dim", (r.survival ? "SURVIVAL: stay alive for " + Math.round(r.duration / 60) + " minutes. " + (r.boss ? "Then the boss: " + (r.bossName || r.boss) + "." : "The boss is coming soon.") : r.boss ? "Waves 1-" + r.lastWave + " + boss: " + (r.bossName || r.boss) + "." : "Waves 1-" + r.lastWave + " are open. The boss is coming soon.")));
+  const go = b.el("div", "br-btn", "ENTER RAID");
+  b.hot(go, () => b.startRaid(r.id));
+  c.appendChild(go);
+  parent.appendChild(c);
+}
+
 const BrowserSites = [
   {
     id: "home",
@@ -117,16 +130,33 @@ const BrowserSites = [
         page.appendChild(b.el("div", "br-card br-dim", "No raids are open yet."));
         return;
       }
+      // k3: the raids are wrapped in their chapter (tap the chapter to open it)
+      const chapters = {};
       raids.forEach((r) => {
-        const c = b.el("div", "br-card");
-        c.appendChild(b.el("b", "", "Chapter " + r.chapter + ": " + r.chapterName));
-        c.appendChild(b.el("div", "", "Stage " + r.stage + " - " + r.stageName + "  |  Map: " + r.mapName));
-        c.appendChild(b.el("small", "br-dim", (r.survival ? "SURVIVAL: stay alive for " + Math.round(r.duration / 60) + " minutes. " + (r.boss ? "Then the boss: " + (r.bossName || r.boss) + "." : "The boss is coming soon.") : r.boss ? "Waves 1-" + r.lastWave + " + boss: " + (r.bossName || r.boss) + "." : "Waves 1-" + r.lastWave + " are open. The boss is coming soon.")));
-        const go = b.el("div", "br-btn", "ENTER RAID");
-        b.hot(go, () => b.startRaid(r.id));
-        c.appendChild(go);
-        page.appendChild(c);
+        (chapters[r.chapter] = chapters[r.chapter] || { name: r.chapterName, list: [] }).list.push(r);
       });
+      Object.keys(chapters)
+        .map(Number)
+        .sort((x, y) => x - y)
+        .forEach((n) => {
+          const ch = chapters[n];
+          const open = !!RaidsOpen[n];
+          const wrap = b.el("div", "br-card br-chap");
+          const head = b.el("div", "br-chap-h", (open ? "v " : "> ") + "Chapter " + n + ": " + ch.name);
+          wrap.appendChild(head);
+          wrap.appendChild(b.el("small", "br-dim", ch.list.length + " raids" + (open ? "" : "  -  tap to open")));
+          b.hot(head, () => {
+            RaidsOpen[n] = !RaidsOpen[n];
+            b.reload(true);
+          });
+          if (open) {
+            ch.list.forEach((r) => buildRaidCard(wrap, r, b));
+            wrap.appendChild(b.el("div", "br-soon", "Coming soon"));
+          }
+          page.appendChild(wrap);
+        });
+      // more chapters will come
+      page.appendChild(b.el("div", "br-soon", "Coming soon"));
     }
   },
   {

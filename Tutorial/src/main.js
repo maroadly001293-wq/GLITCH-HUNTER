@@ -278,6 +278,8 @@ function gameOver() {
 
 function hurt(amount) {
   if (mode !== "game") return;
+  // k1: nobody can hurt the ship while EUCLID's warning / entrance cutscene plays
+  if (typeof EuclidBoss !== "undefined" && EuclidBoss.frozen()) return;
   const ramBefore = ram;
   ram = Math.min(100, ram + amount / Hardware.enduranceMult(Inventory.ram()));
   if (fight) fight.damage += ram - ramBefore;
@@ -442,6 +444,12 @@ function drawBugs() {
 const deathSkullImg = new Image();
 deathSkullImg.src = "assets/death-skull.png";
 
+// k1: leave straight from the death screen (raids, sandbox and gallery fights)
+const QUIT_OVER_DY = 172;
+function canQuitFromGameOver() {
+  return !!((typeof Raid !== "undefined" && Raid.active) || (typeof Sandbox !== "undefined" && Sandbox.active) || fight);
+}
+
 function drawGameOver() {
   ctx.save();
   
@@ -493,7 +501,12 @@ function drawGameOver() {
 
   ctx.fillStyle = "#159b08";
   ctx.font = "bold 16px monospace";
-  ctx.fillText("[ TAP TO RETRY ]", center.x, center.y + 140);
+  ctx.fillText("[ TAP TO RETRY ]", center.x, center.y + 130);
+  if (canQuitFromGameOver()) {
+    ctx.fillStyle = "#ffd23f";
+    ctx.font = "bold 16px monospace";
+    ctx.fillText("[ QUIT TO DESKTOP ]", center.x, center.y + QUIT_OVER_DY);
+  }
   
   ctx.restore();
 }
@@ -501,6 +514,10 @@ function drawGameOver() {
 window.addEventListener("pointerdown", (event) => {
   if (mode !== "gameover") return;
   if (elapsed - overAt < 0.8) return;
+  if (canQuitFromGameOver() && Math.abs(event.clientY - (center.y + QUIT_OVER_DY)) < 22) {
+    returnToMenu();
+    return;
+  }
   if (event.target && event.target.closest && event.target.closest("button, a")) return;
   if (Sandbox.active) startSandbox();
   else if (fight) startGalleryFight(fight.bossId);
@@ -2133,6 +2150,30 @@ function finishRaid(opts) {
 // ===== SANDBOX ZONE (src/sandbox.js) =====
 // A normal run with the waves switched off (wavePhase "sandbox"): nothing spawns by itself.
 // Nothing is saved (bankRun and the saves are blocked), the real build comes back on leaving.
+// k3: the sandbox arena can be 3 maps: the empty terminal, Sloume-A (first raid) or Euclid's-rage (second raid)
+const SANDBOX_MAPS = [
+  { id: "terminal", name: "THE-TERMINAL", raid: null },
+  { id: "sloume", name: "SLOUME-A", raid: "ch1-s1" },
+  { id: "euclid", name: "EUCLID'S-RAGE", raid: "ch1-s2" }
+];
+let sandboxMap = "sloume";
+function sandboxMapKey() {
+  return sandboxMap;
+}
+function sandboxMapInfo(key) {
+  return SANDBOX_MAPS.find((m) => m.id === (key || sandboxMap)) || SANDBOX_MAPS[1];
+}
+function sandboxNextMap() {
+  const i = SANDBOX_MAPS.findIndex((m) => m.id === sandboxMap);
+  return SANDBOX_MAPS[(i + 1) % SANDBOX_MAPS.length].id;
+}
+// switch the arena: everything alive is cleared, the installed parts stay
+function sandboxSetMap(key) {
+  if (!SANDBOX_MAPS.some((m) => m.id === key)) return;
+  sandboxMap = key;
+  startSandbox();
+}
+
 function startSandbox() {
   if (!Sandbox.active) Sandbox.begin();
   document.getElementById("game").classList.remove("os-active");
@@ -2150,12 +2191,26 @@ function startSandbox() {
   hitFlash = 0;
   shockwave = 0;
   resetRun();
-  Raid.begin("ch1-s1", { skipIntro: true }); // the arena is the raid map, but no waves
-  Raid.placePlayer(player, cam, width, height);
+  if (Raid.active) Raid.end();
+  const sm = sandboxMapInfo();
+  if (sm.raid) {
+    Raid.begin(sm.raid, { skipIntro: true }); // the arena is the raid map, but no waves
+    Raid.placePlayer(player, cam, width, height);
+  } else {
+    // the terminal: no raid, an endless empty arena (the camera follows the ship)
+    arena = null;
+    camReturn = 0;
+    player.x = center.x;
+    player.y = center.y;
+    player.targetX = center.x;
+    player.targetY = center.y;
+    cam.x = player.x;
+    cam.y = player.y;
+  }
   refreshHardwareHud();
   wavePhase = "sandbox";
   waveSpawning = false;
-  showBanner("SANDBOX ZONE", 2.2, "#00f0ff");
+  showBanner("SANDBOX: " + sm.name, 2.2, "#00f0ff");
   statusText.textContent = "SANDBOX ZONE";
   mode = "game";
 }
@@ -2199,6 +2254,30 @@ function sandboxWorm() {
   return true;
 }
 
+// EUCLID in the sandbox (needs the map Euclid's-rage): same scene and fight as the raid, nothing is saved
+function sandboxEuclid() {
+  if (boss || isBossPhase() || EuclidBoss.active() || Worm.active() || !Raid.active || !Raid.def || Raid.def.boss !== "euclid") return false;
+  EuclidBoss.begin();
+  return true;
+}
+
+// back to the empty arena after EUCLID
+function sandboxEuclidStop() {
+  if (typeof EuclidBoss === "undefined" || !EuclidBoss.active()) return;
+  EuclidBoss.reset();
+  enemyBullets = [];
+  wavePhase = "sandbox";
+  waveSpawning = false;
+  hud.classList.remove("hidden");
+  statusText.textContent = "SANDBOX ZONE";
+  lastSec = -1;
+}
+
+function sandboxEuclidDown() {
+  sandboxEuclidStop();
+  showBanner("EUCLID DEFEATED", 3, "#39ff14");
+}
+
 // back to the empty arena: the broken box and the walls come back
 function sandboxWormStop() {
   if (typeof Worm === "undefined" || !Worm.active()) return;
@@ -2224,6 +2303,7 @@ function sandboxWormDown() {
 // remove every creature and the boss
 function sandboxClear() {
   sandboxWormStop();
+  sandboxEuclidStop();
   bugs = [];
   enemyBullets = [];
   bossRings = [];
@@ -2707,13 +2787,51 @@ function render() {
   }
 }
 
+let frameErrors = 0;
+let errBox = null;
+function frameError(err) {
+  frameErrors++;
+  try {
+    if (!errBox) {
+      errBox = document.createElement("div");
+      errBox.style.cssText = "position:fixed;left:0;right:0;bottom:70px;z-index:99999;padding:8px 10px;background:rgba(40,0,0,.88);color:#ff6b6b;font:11px/1.35 monospace;white-space:pre-wrap;word-break:break-all;pointer-events:none;";
+      document.body.appendChild(errBox);
+    }
+    const where = String((err && err.stack) || err).split("\n").slice(0, 3).join("\n");
+    errBox.textContent = "GAME ERROR (send a screenshot of this):\n" + where;
+    errBox.style.display = "block";
+    clearTimeout(errBox._t);
+    errBox._t = setTimeout(() => {
+      errBox.style.display = "none";
+    }, 20000);
+    console.error(err);
+  } catch (e) {}
+  // the same error every frame for a while = the game cannot go on: leave the raid safely
+  if (frameErrors >= 30) {
+    frameErrors = 0;
+    try {
+      if (typeof RaidBoss !== "undefined") RaidBoss.reset();
+      if (typeof Raid !== "undefined" && Raid.active) {
+        leaveRaid();
+        OS.showDesktop({ openApp: "browser", result: { page: "raids" } });
+      }
+    } catch (e2) {}
+  }
+}
+
 function loop(timestamp) {
   const dt = Math.min((timestamp - lastTime) / 1000 || 0, 0.05);
   lastTime = timestamp;
 
   if (width > 0 && height > 0) {
-    if (!paused) update(dt);
-    render();
+    // k1: an error in one frame must never freeze the whole game: show it on screen and keep going
+    try {
+      if (!paused) update(dt);
+      render();
+      frameErrors = 0;
+    } catch (err) {
+      frameError(err);
+    }
   }
 
   // background music (src/music.js) decides by itself what to play
@@ -2727,3 +2845,25 @@ function loop(timestamp) {
 }
 
 requestAnimationFrame(loop);
+
+// ===== BACK BUTTON LOCK (k1) =====
+// The phone's Back button does nothing on this site: only the buttons of the game work.
+// A spare history entry is kept in front of the page; every Back press is answered by putting it back.
+(function () {
+  let needPush = true;
+  function push() {
+    try {
+      history.pushState({ gh: 1 }, "", location.href);
+      needPush = false;
+    } catch (e) {}
+  }
+  push();
+  // browsers only keep an entry that was added after a touch, so it is added again on touches
+  window.addEventListener("pointerdown", () => {
+    if (needPush) push();
+  }, true);
+  window.addEventListener("popstate", () => {
+    needPush = true;
+    push();
+  });
+})();

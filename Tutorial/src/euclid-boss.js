@@ -11,15 +11,17 @@
 //             right triangle  : "90 deg" corner, then a zigzag charge
 //             isosceles       : an arrow that follows you and glows 2 s, then it stretches and lunges
 //             equilateral     : spins like a top and bounces off the walls, then goes back to normal
+//             TRIPLE BEAM     : (k2) his 3 corners fire 3 laser arms that sweep slowly round him
+//             PI RING         : (k2) 2 shock rings expand from him, each one has a gap you must step into
 //           After each attack he is TIRED for a moment (your bullets do double damage).
 //        -> HP 0: he does not die. Cutscene: he walks to you, thanks you, merges into the wall, the text
 //           "YOU DEFEATED THE MATH HOMEWORK", the screen turns white, the raid ends (+2000 krept).
 //
-// While he fights he TALKS: LINES (below) are ready-made sentences by situation. CFG.lang = "ar" or "en".
+// While he fights he TALKS: LINES (below) are ready-made sentences by situation. CFG.lang = "ar" or "en" (now "en": Arabic comes later for the whole game).
 // All numbers are in CFG, change them there.
 const EuclidBoss = (function () {
   const CFG = {
-    lang: "ar", // language of his sentences: "ar" or "en"
+    lang: "en", // language of his sentences: "en" for now (every line also has its "ar" version ready)
     hp: 15000,
     size: 84, // radius of the triangle (px)
     // part 1: the rulers
@@ -35,7 +37,7 @@ const EuclidBoss = (function () {
     firstThrow: 3.6, // seconds after the fight starts
     throwEvery: 3.8,
     maxFlying: 2,
-    bodyDmg1: 8, // touching him in part 1 (% RAM)
+    bodyDmg1: 0, // touching him in part 1 (% RAM): 0 = harmless, only the rulers hurt (k2)
     // part 2
     bodyDmg2: 15,
     followSpeed: 170, // the ship does 240
@@ -54,6 +56,21 @@ const EuclidBoss = (function () {
     eqSpeed: 560,
     eqSpin: 12,
     eqDmg: 14,
+    // k2: TRIPLE BEAM
+    beamWarn: 1.5,
+    beamTime: 1.7,
+    beamSpin: 0.9, // rad/s, the arms sweep about 85 degrees
+    beamLen: 1100,
+    beamWidth: 13, // the arm hurts closer than this (+ the ship)
+    beamDmg: 16,
+    // k2: PI RING
+    ringWarn: 1.2,
+    ringCount: 2,
+    ringGap: 0.95, // seconds between two rings
+    ringSpeed: 270,
+    ringThick: 16,
+    ringHalfGap: 0.5, // rad: half the width of the gap
+    ringDmg: 14,
     tiredTime: [1.0, 1.4],
     tiredMul: 2, // your bullets do this much damage while he is tired (1 = off)
     bulletMul: 1,
@@ -99,6 +116,14 @@ const EuclidBoss = (function () {
     eq: [
       { ar: "تناظر مثالي... وغضب مثالي!", en: "Perfect symmetry... and perfect RAGE!" },
       { ar: "ثلاثة أضلاع متساوية، وثلاثة أضعاف الغضب!", en: "Three equal sides, three times the rage!" }
+    ],
+    beam: [
+      { ar: "ثلاث زوايا... ثلاثة أشعة!", en: "Three corners... three beams!" },
+      { ar: "الخطوط المستقيمة لا تنحني أبداً!", en: "Straight lines never bend!" }
+    ],
+    ring: [
+      { ar: "المحيط يضيق عليك... ابحث عن الفتحة!", en: "The circumference is closing in... find the gap!" },
+      { ar: "دائرة كاملة... إلا ثغرة صغيرة!", en: "A perfect circle... except one small gap!" }
     ],
     hitYou: [
       { ar: "إجابة خاطئة! خصمتُ منك درجات!", en: "Wrong answer! Points deducted!" },
@@ -149,6 +174,7 @@ const EuclidBoss = (function () {
   let throwT = 0;
   let orbitBase = 0;
   let ai = null;
+  let shock = []; // k2: the expanding rings of PI RING
   let speech = null;
   let speechCd = 0;
   let lastLine = {};
@@ -356,6 +382,7 @@ const EuclidBoss = (function () {
     speech = null;
     speechCd = 0;
     ai = null;
+    shock = [];
   }
 
   function begin() {
@@ -400,6 +427,9 @@ const EuclidBoss = (function () {
     for (let i = 0; i < CFG.rulers; i++) {
       rulers.push({ i: i, st: "orbit", x: B.x, y: B.y, rot: 0, h: 0, flyT: 0, hitCd: 0, windT: 0 });
     }
+    // k1: the ship stays exactly where it is during the whole warning + entrance; only the camera moves
+    lockPos = { x: player.x, y: player.y };
+    resetJoystick();
     wavePhase = "euclid_scene";
     waveSpawning = false;
     if (typeof Euclid !== "undefined") Euclid.clearOpenings();
@@ -590,10 +620,10 @@ const EuclidBoss = (function () {
   }
 
   // ------------------------------------------------------------------ part 2: the attacks
-  function startAttack() {
-    const all = ["right", "iso", "eq"];
+  function startAttack(force) {
+    const all = ["right", "iso", "eq", "beam", "ring"];
     const pool = all.filter((a) => a !== ai.last);
-    const a = pool[Math.floor(Math.random() * pool.length)];
+    const a = force || pool[Math.floor(Math.random() * pool.length)];
     ai.last = a;
     ai.k = 0;
     dealt = false;
@@ -607,6 +637,19 @@ const EuclidBoss = (function () {
       ai.st = CFG.isoWarn;
       setForm("iso");
       say("iso", false);
+    } else if (a === "beam") {
+      ai.state = "warn_beam";
+      ai.st = CFG.beamWarn;
+      ai.dir = Math.random() < 0.5 ? 1 : -1;
+      setForm("eq");
+      say("beam", false);
+    } else if (a === "ring") {
+      ai.state = "warn_ring";
+      ai.st = CFG.ringWarn;
+      ai.off = rand(-0.5, 0.5);
+      ai.gapA = 0;
+      setForm("eq");
+      say("ring", false);
     } else {
       ai.state = "warn_eq";
       ai.st = CFG.eqWarn;
@@ -755,6 +798,73 @@ const EuclidBoss = (function () {
       dmg = CFG.eqDmg;
       ai.st -= dt;
       if (ai.st <= 0) endAttack();
+    } else if (ai.state === "warn_beam") {
+      // the three arms show up as thin lines, he turns slowly to face you
+      faceTo(player.x, player.y, 1.5, dt);
+      B.glow = clamp(1 - ai.st / CFG.beamWarn, 0, 1);
+      ai.st -= dt;
+      if (ai.st <= 0) {
+        ai.state = "beam";
+        ai.st = CFG.beamTime;
+        ai.rot = B.ang;
+        B.glow = 1;
+        shake(6, 0.3);
+        sfx("roar");
+      }
+    } else if (ai.state === "beam") {
+      ai.rot += ai.dir * CFG.beamSpin * dt;
+      B.ang = ai.rot;
+      if (B.hitCd <= 0) {
+        for (let k = 0; k < 3; k++) {
+          const a = ai.rot + (k * 2 * Math.PI) / 3;
+          const ex = B.x + Math.cos(a) * CFG.beamLen;
+          const ey = B.y + Math.sin(a) * CFG.beamLen;
+          if (distSeg(player.x, player.y, B.x, B.y, ex, ey) < CFG.beamWidth + PLAYER_HIT_R * 0.6) {
+            B.hitCd = CFG.hitCd;
+            hurt(CFG.beamDmg);
+            impact(player.x, player.y, "#ff2d2d", 12);
+            shake(6, 0.25);
+            dealt = true;
+            idleT = 0;
+            say("hitYou");
+            break;
+          }
+        }
+      }
+      ai.st -= dt;
+      if (ai.st <= 0) {
+        B.glow = 0;
+        endAttack();
+      }
+    } else if (ai.state === "warn_ring") {
+      // the gap is shown on a thin circle and follows you until the last moment
+      B.spin = 0;
+      faceTo(player.x, player.y, 3, dt);
+      if (ai.st > 0.35) ai.gapA = Math.atan2(player.y - B.y, player.x - B.x) + ai.off;
+      B.glow = clamp(1 - ai.st / CFG.ringWarn, 0, 1);
+      ai.st -= dt;
+      if (ai.st <= 0) {
+        ai.state = "ring";
+        ai.k = 0;
+        ai.st = 0;
+        B.glow = 1;
+      }
+    } else if (ai.state === "ring") {
+      ai.st -= dt;
+      if (ai.st <= 0) {
+        if (ai.k < CFG.ringCount) {
+          const gap = ai.k === 0 ? ai.gapA : Math.atan2(player.y - B.y, player.x - B.x) + rand(-0.3, 0.3);
+          shock.push({ x: B.x, y: B.y, r: 40, gap: gap, hit: false });
+          ai.k++;
+          ai.st = CFG.ringGap;
+          shake(5, 0.2);
+          sfx("thud");
+          rings.push({ x: B.x, y: B.y, t: 0, c: "#ff2d2d", big: 0.4 });
+        } else {
+          B.glow = 0;
+          endAttack();
+        }
+      }
     } else {
       // tired: he drifts, your bullets hurt twice as much
       B.spin = 0;
@@ -794,6 +904,7 @@ const EuclidBoss = (function () {
     hp = 0;
     next("calm");
     wavePhase = "euclid_end";
+    shock = [];
     rulers = [];
     ai = null;
     B.tired = false;
@@ -826,8 +937,13 @@ const EuclidBoss = (function () {
   }
 
   // ------------------------------------------------------------------ update (main.js calls this every frame in this raid)
+  let lockPos = null;
   function update(dt) {
     if (phase === "off") return;
+    if (lockPos && (phase === "flash" || phase === "sign" || phase === "enter")) {
+      player.x = lockPos.x;
+      player.y = lockPos.y;
+    }
     T += dt;
     pt += dt;
     speechCd = Math.max(0, speechCd - dt);
@@ -844,6 +960,26 @@ const EuclidBoss = (function () {
     }
     for (const r of rings) r.t += dt;
     rings = rings.filter((r) => r.t < 1.2);
+    // k2: PI RING rings grow; a ring hurts the ship once, unless the ship is inside its gap
+    for (const c of shock) {
+      c.r += CFG.ringSpeed * dt;
+      if (!c.hit && phase === "fight") {
+        const d = Math.hypot(player.x - c.x, player.y - c.y);
+        if (Math.abs(d - c.r) < CFG.ringThick / 2 + PLAYER_HIT_R * 0.6) {
+          const a = Math.atan2(player.y - c.y, player.x - c.x);
+          if (Math.abs(angDiff(a, c.gap)) > CFG.ringHalfGap) {
+            c.hit = true;
+            hurt(CFG.ringDmg);
+            impact(player.x, player.y, "#ff2d2d", 12);
+            shake(6, 0.25);
+            dealt = true;
+            idleT = 0;
+            say("hitYou");
+          }
+        }
+      }
+    }
+    shock = shock.filter((c) => c.r < 1300 && phase === "fight");
     for (const s of fx) {
       s.x += s.vx * dt;
       s.y += s.vy * dt;
@@ -907,7 +1043,7 @@ const EuclidBoss = (function () {
       moveBoss((tx - B.x) * Math.min(1, dt * 0.9), (ty - B.y) * Math.min(1, dt * 0.9));
       faceTo(player.x, player.y, 2, dt);
       updateRulers(dt);
-      if (B.hitCd <= 0 && phase === "shield") {
+      if (CFG.bodyDmg1 > 0 && B.hitCd <= 0 && phase === "shield") {
         const V = worldVerts();
         if (triDist(player.x, player.y, V) < PLAYER_HIT_R * 0.8) {
           B.hitCd = CFG.hitCd;
@@ -992,13 +1128,17 @@ const EuclidBoss = (function () {
   }
 
   function endRaid() {
-    if (inSandbox()) return;
+    if (inSandbox()) {
+      sandboxEuclidDown(); // the sandbox: back to the empty arena, nothing is saved
+      return;
+    }
     finishRaid({ boss: "EUCLID", fromWhite: true });
   }
 
   // ------------------------------------------------------------------ camera
   function updateCamera(dt, cam) {
     if (!B) return;
+    if (phase === "flash" || phase === "sign") return; // the camera stays where it was
     const k = Math.min(1, dt * 3);
     cam.x += (B.x - cam.x) * k;
     cam.y += (B.y - cam.y) * k;
@@ -1208,6 +1348,87 @@ const EuclidBoss = (function () {
       ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3);
     }
     ctx.globalAlpha = 1;
+    // k2: PI RING: the gap preview on a thin circle, then the rings themselves
+    if (ai && ai.state === "warn_ring" && B.scale > 0.5) {
+      const a = clamp(1 - ai.st / CFG.ringWarn, 0, 1);
+      ctx.save();
+      ctx.setLineDash([10, 8]);
+      ctx.strokeStyle = "#ffffff";
+      ctx.globalAlpha = 0.2 + 0.5 * a;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(B.x, B.y, 150, ai.gapA + CFG.ringHalfGap, ai.gapA - CFG.ringHalfGap + 6.2832);
+      ctx.stroke();
+      // the gap itself is marked by two short bright ticks
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "#ffe600";
+      ctx.globalAlpha = 0.4 + 0.5 * a;
+      ctx.lineWidth = 3;
+      for (const sd of [-1, 1]) {
+        const ga = ai.gapA + sd * CFG.ringHalfGap;
+        ctx.beginPath();
+        ctx.moveTo(B.x + Math.cos(ga) * 130, B.y + Math.sin(ga) * 130);
+        ctx.lineTo(B.x + Math.cos(ga) * 170, B.y + Math.sin(ga) * 170);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    for (const c of shock) {
+      const fade = clamp((1300 - c.r) / 500, 0, 1);
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#ff2d2d";
+      ctx.globalAlpha = 0.25 * fade;
+      ctx.lineWidth = CFG.ringThick + 12;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r, c.gap + CFG.ringHalfGap, c.gap - CFG.ringHalfGap + 6.2832);
+      ctx.stroke();
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = "#ffd6d6";
+      ctx.lineWidth = CFG.ringThick * 0.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+    // k2: TRIPLE BEAM: thin lines while it warns, then three bright arms
+    if (ai && (ai.state === "warn_beam" || ai.state === "beam") && B.scale > 0.5) {
+      const warn = ai.state === "warn_beam";
+      const base = warn ? B.ang : ai.rot;
+      const a = warn ? clamp(1 - ai.st / CFG.beamWarn, 0, 1) : 1;
+      ctx.save();
+      ctx.lineCap = "round";
+      for (let k = 0; k < 3; k++) {
+        const an = base + (k * 2 * Math.PI) / 3;
+        const ex = B.x + Math.cos(an) * CFG.beamLen;
+        const ey = B.y + Math.sin(an) * CFG.beamLen;
+        if (warn) {
+          ctx.setLineDash([16, 10]);
+          ctx.strokeStyle = "#ffffff";
+          ctx.globalAlpha = 0.15 + 0.5 * a * (0.6 + 0.4 * Math.abs(Math.sin(time * 18)));
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(B.x, B.y);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+        } else {
+          ctx.setLineDash([]);
+          ctx.strokeStyle = "#ff2d2d";
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = CFG.beamWidth * 2.6;
+          ctx.beginPath();
+          ctx.moveTo(B.x, B.y);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+          ctx.strokeStyle = "#ffffff";
+          ctx.globalAlpha = 0.95;
+          ctx.lineWidth = CFG.beamWidth * 0.7;
+          ctx.beginPath();
+          ctx.moveTo(B.x, B.y);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
     // the aim line of the isosceles attack
     if (ai && ai.state === "warn_iso" && B.scale > 0.5) {
       const V = worldVerts();
@@ -1548,7 +1769,7 @@ const EuclidBoss = (function () {
       return phase === "enter" || phase === "shield" || phase === "rage" || phase === "fight";
     },
     cameraOwned() {
-      return phase === "enter" || phase === "rage";
+      return phase === "flash" || phase === "sign" || phase === "enter" || phase === "rage";
     },
     get phase() {
       return phase;
@@ -1559,6 +1780,15 @@ const EuclidBoss = (function () {
     // for tests
     _state() {
       return { phase: phase, hp: hp, ai: ai && ai.state, rulersLeft: rulersLeft, speech: speech && speech.text, boss: B && { x: B.x, y: B.y, form: B.form } };
+    },
+    // for tests: jump to part 2, or start one attack now
+    _toFight() {
+      rulers = [];
+      rulersLeft = 0;
+      next("rage");
+    },
+    _attack(a) {
+      if (phase === "fight" && ai) startAttack(a);
     },
     _rulers() {
       return rulers;

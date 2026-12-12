@@ -42,7 +42,14 @@ const Euclid = (function () {
   ];
 
   // most creatures of each kind alive at the same time (keeps the phone fast)
-  const CAP = { vertex: 24, ortho: 9, radius: 5, compass: 4 };
+  // k1: ENEMY_SCALE = 0.75 -> a quarter fewer enemies (0.8 = a fifth fewer, 1 = as before)
+  const ENEMY_SCALE = 0.75;
+  const CAP = {
+    vertex: Math.max(2, Math.round(24 * ENEMY_SCALE)),
+    ortho: Math.max(1, Math.round(9 * ENEMY_SCALE)),
+    radius: Math.max(1, Math.round(5 * ENEMY_SCALE)),
+    compass: Math.max(1, Math.round(4 * ENEMY_SCALE))
+  };
 
   // krept per kill: [value, chance]. "Good, not too much, not too little."  PAY_SCALE multiplies all of it.
   const PAY_SCALE = 1;
@@ -175,7 +182,7 @@ const Euclid = (function () {
   }
 
   function compose(stage) {
-    const budget = Math.round(rand(stage.budget[0], stage.budget[1]));
+    const budget = Math.max(2, Math.round(rand(stage.budget[0], stage.budget[1]) * ENEMY_SCALE));
     const left = {};
     KINDS.forEach((k) => (left[k] = CAP[k] - count(k)));
     const q = [];

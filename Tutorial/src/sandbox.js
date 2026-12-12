@@ -5,7 +5,8 @@
 //   * on PAUSE two extra buttons appear: ENEMIES and PARTS
 //   * NOTHING is saved here: krept, records, the real build and the tutorial flag stay untouched,
 //     and the real build is put back when you leave
-// The arena is the map Sloume-A (Raid.begin without waves), so the raid enemies and THE-WORM work here.
+// The arena is a map (MAP button on the pause screen): THE-TERMINAL (empty, no raid), SLOUME-A (first raid, THE-WORM)
+// or EUCLID'S-RAGE (second raid, EUCLID). ENEMIES = ENTITIES (one slot per raid) + BOSSES with their pictures.
 // PARTS shows every part as a picture with the glow of its rarity (src/partart.js); HOLD a part for its info card.
 // Needs from main.js: spawnBug(tier), spawnSpecial(kind), sandboxBoss(id), sandboxWorm(), sandboxClear(), bugs,
 // resumeGame(), refreshHardwareHud(). Needs Inventory.sandbox*() from src/player/inventory.js.
@@ -21,19 +22,34 @@ const Sandbox = (function () {
   let msg = "";
   let panel = null;
 
+  // raid = true: needs a raid map (not the terminal)
   const KINDS = [
     { id: "bug0", label: "BUG - SMALL", spawn: () => spawnBug(0) },
     { id: "bug1", label: "BUG - MEDIUM", spawn: () => spawnBug(1) },
     { id: "bug2", label: "BUG - BIG", spawn: () => spawnBug(2) },
     { id: "glitch", label: "GLITCH", spawn: () => spawnSpecial("glitch") },
     { id: "popup", label: "POP-UP", spawn: () => spawnSpecial("popup") },
-    { id: "link", label: "MISLEADING LINK", spawn: () => Raid.spawnLink() },
-    { id: "sentry", label: "SENTRY", spawn: () => Raid.spawnSentry() },
-    { id: "vertex", label: "VERTEX", spawn: () => Euclid.spawnEnemy("vertex") },
-    { id: "ortho", label: "ORTHO", spawn: () => Euclid.spawnEnemy("ortho") },
-    { id: "radius", label: "RADIUS", spawn: () => Euclid.spawnEnemy("radius") },
-    { id: "compass", label: "COMPASS", spawn: () => Euclid.spawnEnemy("compass") }
+    { id: "link", label: "MISLEADING LINK", raid: true, spawn: () => Raid.spawnLink() },
+    { id: "sentry", label: "SENTRY", raid: true, spawn: () => Raid.spawnSentry() },
+    { id: "vertex", label: "VERTEX", raid: true, spawn: () => Euclid.spawnEnemy("vertex") },
+    { id: "ortho", label: "ORTHO", raid: true, spawn: () => Euclid.spawnEnemy("ortho") },
+    { id: "radius", label: "RADIUS", raid: true, spawn: () => Euclid.spawnEnemy("radius") },
+    { id: "compass", label: "COMPASS", raid: true, spawn: () => Euclid.spawnEnemy("compass") }
   ];
+
+  // k3: the creatures are filed by raid
+  const GROUPS = [
+    { id: "raid1", title: "THE FIRST RAID", kinds: ["bug0", "bug1", "bug2", "glitch", "popup", "link", "sentry"] },
+    { id: "raid2", title: "EUCLID'S RAGE", kinds: ["vertex", "ortho", "radius", "compass"] }
+  ];
+  let openGroup = { raid1: false, raid2: false };
+
+  function kindById(id) {
+    return KINDS.find((k) => k.id === id);
+  }
+  function locked(k) {
+    return !!k.raid && typeof sandboxMapKey === "function" && sandboxMapKey() === "terminal";
+  }
 
   const PART_TYPES = [
     ["ram", "RAM"],
@@ -60,6 +76,15 @@ const Sandbox = (function () {
   const bar = h("div", "sbx-pause");
   bar.appendChild(btn("ENEMIES", openEnemies, "sbx-top"));
   bar.appendChild(btn("PARTS", openParts, "sbx-top"));
+  // k3: MAP cycles THE-TERMINAL -> SLOUME-A -> EUCLID'S-RAGE
+  const mapBtn = btn("", () => {
+    sandboxSetMap(sandboxNextMap());
+    updateMapBtn();
+  }, "sbx-top sbx-map");
+  function updateMapBtn() {
+    mapBtn.textContent = "MAP: " + sandboxMapInfo().name;
+  }
+  bar.appendChild(mapBtn);
   resumeBtn.insertAdjacentElement("afterend", bar);
 
   panel = h("div", "sbx-panel");
@@ -115,53 +140,122 @@ const Sandbox = (function () {
     drawEnemies();
   }
 
+  // ---- the pictures of the bosses ----
+  function euclidPic() {
+    const cv = h("canvas", "sbx-pic");
+    cv.width = 96;
+    cv.height = 96;
+    const g = cv.getContext("2d");
+    g.shadowColor = "#ff2d2d";
+    g.shadowBlur = 12;
+    g.fillStyle = "#2a0606";
+    g.strokeStyle = "#ff2d2d";
+    g.lineWidth = 4;
+    g.lineJoin = "round";
+    g.beginPath();
+    g.moveTo(48, 10);
+    g.lineTo(86, 78);
+    g.lineTo(10, 78);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.shadowBlur = 0;
+    g.fillStyle = "#ffe600";
+    g.fillRect(36, 52, 8, 5);
+    g.fillRect(52, 52, 8, 5);
+    return cv;
+  }
+  function wormPic() {
+    const im = h("img", "sbx-pic");
+    im.src = "assets/worm/worm_pack/head.png";
+    im.alt = "THE-WORM";
+    return im;
+  }
+  function virusPic(def) {
+    try {
+      const sp = getBossSprites(def)[0];
+      const cv = h("canvas", "sbx-pic");
+      cv.width = 96;
+      cv.height = Math.max(1, Math.round((96 * sp.height) / sp.width));
+      const g = cv.getContext("2d");
+      g.imageSmoothingEnabled = false;
+      g.drawImage(sp, 0, 0, cv.width, cv.height);
+      return cv;
+    } catch (e) {
+      return h("div", "sbx-pic");
+    }
+  }
+
+  // go to the map a boss needs (the arena restarts), then start the fight
+  function fightOn(mapKey, start) {
+    if (mapKey && sandboxMapKey() !== mapKey) {
+      sandboxSetMap(mapKey);
+      updateMapBtn();
+    }
+    if (start()) {
+      pick = {};
+      closePanel();
+      resumeGame();
+    } else {
+      msg = "A BOSS IS ALREADY HERE. CLEAR ALL FIRST.";
+      drawEnemies();
+    }
+  }
+
+  function bossCard(pic, name, mapName, onFight) {
+    const card = h("div", "sbx-boss");
+    card.appendChild(pic);
+    const info = h("div", "sbx-binfo");
+    info.appendChild(h("b", "", name));
+    info.appendChild(h("small", "", "MAP: " + mapName));
+    card.appendChild(info);
+    card.appendChild(btn("FIGHT", onFight, "sbx-red sbx-fight"));
+    return card;
+  }
+
   function drawEnemies() {
     panel.innerHTML = "";
-    panel.appendChild(h("div", "sbx-title", "ENEMIES"));
+    panel.appendChild(h("div", "sbx-title", "ENTITIES"));
     panel.appendChild(h("div", "sbx-sub", "ALIVE " + alive() + "   NEW " + picked() + "   MAX " + MAX_ALIVE));
 
-    KINDS.forEach((k) => {
-      const row = h("div", "sbx-row");
-      row.appendChild(h("span", "sbx-name", k.label));
-      row.appendChild(
-        btn("-", () => {
-          pick[k.id] = Math.max(0, (pick[k.id] || 0) - 1);
+    // the creatures, one slot per raid
+    GROUPS.forEach((g) => {
+      const open = openGroup[g.id];
+      const n = g.kinds.reduce((t, id) => t + (pick[id] || 0), 0);
+      panel.appendChild(
+        btn((open ? "v " : "> ") + g.title + (n ? "   (" + n + " NEW)" : ""), () => {
+          openGroup[g.id] = !openGroup[g.id];
           drawEnemies();
-        }, "sbx-sq")
+        }, "sbx-wide sbx-grp")
       );
-      row.appendChild(h("b", "sbx-num", String(pick[k.id] || 0)));
-      row.appendChild(btn("+", () => addPick(k.id, 1), "sbx-sq"));
-      row.appendChild(btn("+5", () => addPick(k.id, 5), "sbx-sq"));
-      panel.appendChild(row);
+      if (!open) return;
+      g.kinds.forEach((id) => {
+        const k = kindById(id);
+        const row = h("div", "sbx-row" + (locked(k) ? " sbx-dim" : ""));
+        row.appendChild(h("span", "sbx-name", k.label + (locked(k) ? " (RAID MAP ONLY)" : "")));
+        if (!locked(k)) {
+          row.appendChild(
+            btn("-", () => {
+              pick[k.id] = Math.max(0, (pick[k.id] || 0) - 1);
+              drawEnemies();
+            }, "sbx-sq")
+          );
+          row.appendChild(h("b", "sbx-num", String(pick[k.id] || 0)));
+          row.appendChild(btn("+", () => addPick(k.id, 1), "sbx-sq"));
+          row.appendChild(btn("+5", () => addPick(k.id, 5), "sbx-sq"));
+        }
+        panel.appendChild(row);
+      });
     });
 
+    // the bosses, with their pictures
     panel.appendChild(h("div", "sbx-sub", "BOSSES"));
     BossRegistry.list().forEach((id) => {
       const def = BossRegistry.get(id);
-      panel.appendChild(
-        btn("FIGHT " + def.name, () => {
-          if (sandboxBoss(id)) {
-            pick = {};
-            closeAndPlay();
-          } else {
-            msg = "A BOSS IS ALREADY HERE. CLEAR ALL FIRST.";
-            drawEnemies();
-          }
-        }, "sbx-wide sbx-red")
-      );
+      panel.appendChild(bossCard(virusPic(def), def.name, "ANY", () => fightOn(null, () => sandboxBoss(id))));
     });
-    // THE-WORM belongs to this map (Sloume-A): the sandbox arena is that map
-    panel.appendChild(
-      btn("FIGHT THE-WORM (MAP: SLOUME-A)", () => {
-        if (sandboxWorm()) {
-          pick = {};
-          closeAndPlay();
-        } else {
-          msg = "A BOSS IS ALREADY HERE. CLEAR ALL FIRST.";
-          drawEnemies();
-        }
-      }, "sbx-wide sbx-red")
-    );
+    panel.appendChild(bossCard(wormPic(), "THE-WORM", "SLOUME-A", () => fightOn("sloume", sandboxWorm)));
+    panel.appendChild(bossCard(euclidPic(), "EUCLID", "EUCLID'S-RAGE", () => fightOn("euclid", sandboxEuclid)));
     if (msg) panel.appendChild(h("div", "sbx-msg", msg));
 
     const acts = h("div", "sbx-acts");
@@ -182,6 +276,7 @@ const Sandbox = (function () {
     acts.appendChild(
       btn("OK", () => {
         KINDS.forEach((k) => {
+          if (locked(k)) return;
           for (let i = 0; i < (pick[k.id] || 0); i++) {
             if (bugs.length < MAX_ALIVE) k.spawn();
           }
@@ -414,6 +509,7 @@ const Sandbox = (function () {
       active = true;
       allowBad = false;
       gameEl.classList.add("sandbox-on");
+      updateMapBtn();
     },
     end() {
       if (!active) return;

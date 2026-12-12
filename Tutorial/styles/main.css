@@ -381,7 +381,7 @@ h1 span {
 }
 
 /* c1: sandbox zone */
-.sbx-pause { display: none; justify-content: center; gap: 12px; margin: 0 0 18px; }
+.sbx-pause { display: none; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 0 0 18px; }
 #game.sandbox-on .sbx-pause { display: flex; }
 .sbx-b { font-family: monospace; font-weight: 700; font-size: 13px; letter-spacing: 1px; min-height: 42px; padding: 8px 14px; color: #39ff14; background: transparent; border: 1px solid #159b08; cursor: pointer; }
 .sbx-b:active { background: rgba(57,255,20,.18); }
@@ -418,3 +418,14 @@ h1 span {
 .sbx-part:active { background: rgba(57,255,20,.2); }
 .sbx-on-slot { border-color: #00f0ff; background: rgba(0,240,255,.1); }
 .sbx-no { opacity: .4; border-color: #3a4a3a; }
+
+/* k3: sandbox entities / bosses / map button */
+.sbx-map { color: #ffd23f; border-color: #ffd23f; }
+.sbx-grp { text-align: left; color: #00f0ff; border-color: #00f0ff; }
+.sbx-dim { opacity: .4; }
+.sbx-boss { display: flex; align-items: center; gap: 10px; margin: 6px 0; padding: 8px; border: 1px solid #5a1020; background: rgba(255,0,60,.05); }
+.sbx-pic { flex: none; width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; }
+.sbx-binfo { flex: 1; min-width: 0; }
+.sbx-binfo b { display: block; font-size: 13px; letter-spacing: 1px; }
+.sbx-binfo small { color: #8fa88f; font-size: 10px; letter-spacing: 1px; }
+.sbx-fight { min-width: 76px; }
