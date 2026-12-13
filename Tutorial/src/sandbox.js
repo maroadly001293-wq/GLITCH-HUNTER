@@ -90,6 +90,18 @@ const Sandbox = (function () {
     mapBtn.textContent = "MAP: " + sandboxMapInfo().name;
   }
   bar.appendChild(mapBtn);
+  // p1: AIM tries the ACCURACY levels (0..10) in the sandbox. Nothing is bought, nothing is saved.
+  const aimBtn = btn("", () => {
+    if (typeof Upgrades === "undefined") return;
+    Upgrades.cycleTest();
+    updateAimBtn();
+  }, "sbx-top");
+  function updateAimBtn() {
+    if (typeof Upgrades === "undefined") return;
+    const t = Upgrades.testLevel();
+    aimBtn.textContent = "AIM: " + (t === null ? "YOURS (LV " + Upgrades.aimLevel() + ")" : "TEST LV " + t);
+  }
+  bar.appendChild(aimBtn);
   resumeBtn.insertAdjacentElement("afterend", bar);
 
   panel = h("div", "sbx-panel");
@@ -516,9 +528,11 @@ const Sandbox = (function () {
       allowBad = false;
       gameEl.classList.add("sandbox-on");
       updateMapBtn();
+      updateAimBtn();
     },
     end() {
       if (!active) return;
+      if (typeof Upgrades !== "undefined") Upgrades.clearTest();
       closePanel();
       Inventory.sandboxEnd();
       active = false;

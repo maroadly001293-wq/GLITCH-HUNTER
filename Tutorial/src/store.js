@@ -194,6 +194,61 @@ const Store = (function () {
       renderRows(cat);
     });
 
+    // ---- p1: UPGRADES (ACCURACY: 10 levels, opens after EUCLID'S-RAGE) ----
+    let offUp = null;
+    if (typeof Upgrades !== "undefined") {
+      const A = Upgrades.AIM;
+      const upBox = el("div", "st-cat st-up");
+      page.appendChild(upBox);
+      const renderUp = () => {
+        upBox.innerHTML = "";
+        const open = Upgrades.aimUnlocked();
+        const lv = Upgrades.aimLevel();
+        const head = el("div", "st-head");
+        head.appendChild(el("div", "st-title", "UPGRADES"));
+        upBox.appendChild(head);
+        const card = el("div", "st-upcard" + (open ? "" : " st-uplocked"));
+        card.appendChild(el("div", "st-pt", A.name + (open ? "   LV " + lv + " / 10" : "")));
+        if (!open) {
+          card.appendChild(el("div", "st-desc", "LOCKED  \u{1F512}"));
+          card.appendChild(el("small", "br-dim", A.unlockText));
+          upBox.appendChild(card);
+          return;
+        }
+        const pips = el("div", "st-pips");
+        for (let i = 1; i <= 10; i++) pips.appendChild(el("span", "st-pip" + (i <= lv ? " st-pip-on" : "")));
+        card.appendChild(pips);
+        card.appendChild(el("div", "st-desc", lv ? A.levels[lv - 1].txt : "Your bullets fly straight. Moving enemies dodge them."));
+        const price = Upgrades.priceNext();
+        if (price === null) {
+          card.appendChild(el("div", "st-joke", "MAX LEVEL. The bullet never lets go."));
+        } else {
+          card.appendChild(el("small", "br-dim", "NEXT  LV " + (lv + 1) + ":  " + A.levels[lv].txt));
+          card.appendChild(el("div", "st-joke", "\u201C" + A.joke + "\u201D"));
+          const msg = el("div", "st-msg", Wallet.can(price) ? "" : "NOT ENOUGH KREPT: " + Upgrades.fmt(price - Wallet.get()) + " more needed");
+          card.appendChild(msg);
+          const buyBtn = el("div", "br-btn st-enter" + (Wallet.can(price) ? "" : " st-off"), "Buy LV " + (lv + 1) + "  -  " + Upgrades.fmt(price) + " krept");
+          b.hot(buyBtn, () => {
+            const r = Upgrades.buyAim();
+            if (r.ok) {
+              renderUp();
+              refreshBar();
+              if (b.say) b.say("UPGRADED", 1800);
+            } else {
+              msg.textContent = r.msg;
+              if (b.say) b.say(r.msg, 2400);
+            }
+          });
+          card.appendChild(buyBtn);
+        }
+        upBox.appendChild(card);
+      };
+      renderUp();
+      const onWallet2 = () => renderUp();
+      Wallet.on(onWallet2);
+      offUp = () => Wallet.off(onWallet2);
+    }
+
     // ---- the small details window: Cancel / Enter ----
     function freeze() {
       frozen = [];
@@ -300,6 +355,7 @@ const Store = (function () {
     b.onLeave(() => {
       closeDetail();
       Wallet.off(onWallet);
+      if (offUp) offUp();
     });
   }
 

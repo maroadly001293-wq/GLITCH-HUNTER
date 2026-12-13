@@ -1051,7 +1051,7 @@ function impact(x, y, color, count) {
   }
 }
 
-function fireBullet(angle, weapon) {
+function fireBullet(angle, weapon, target) {
   const muzzle = 16;
   const x = player.x + Math.cos(angle) * muzzle;
   const y = player.y + Math.sin(angle) * muzzle;
@@ -1070,6 +1070,7 @@ function fireBullet(angle, weapon) {
     w: weapon.width,
     c: weapon.color
   });
+  if (typeof Upgrades !== "undefined") Upgrades.arm(bullets[bullets.length - 1], target); // p1: ACCURACY upgrade
 
   impact(x, y, weapon.color, 3);
 }
@@ -1090,7 +1091,7 @@ function updateWeapons(dt) {
     const target = ship.aim === "nearest" ? pickTarget(weapon.range) : null;
 
     if (target) {
-      fireBullet(Math.atan2(target.y - player.y, target.x - player.x), weapon);
+      fireBullet(Math.atan2(target.y - player.y, target.x - player.x), weapon, target);
       fireTimer = weapon.cooldown / Hardware.fireRateMult();
     } else if (ship.aim === "forward") {
       fireBullet((player.angle || 0) - Math.PI / 2, weapon);
@@ -1101,21 +1102,23 @@ function updateWeapons(dt) {
   }
 
   for (const bl of bullets) {
+    if (bl.hm) Upgrades.steer(bl, dt); // p1: ACCURACY upgrade bends the bullet toward its target
     bl.px = bl.x;
     bl.py = bl.y;
     bl.x += bl.vx * dt;
     bl.y += bl.vy * dt;
     bl.life -= dt;
 
+    const padB = bl.hm ? Upgrades.margin(bl) : 8;
     if (
-      Math.abs(bl.x - cam.x) > width / 2 + 8 ||
-      Math.abs(bl.y - cam.y) > height / 2 + 8
+      Math.abs(bl.x - cam.x) > width / 2 + padB ||
+      Math.abs(bl.y - cam.y) > height / 2 + padB
     ) {
       bl.life = 0;
       continue;
     }
 
-    if (typeof Raid !== "undefined" && Raid.active && Raid.hitsWall(bl.px, bl.py, bl.x, bl.y)) {
+    if (typeof Raid !== "undefined" && Raid.active && Raid.hitsWall(bl.px, bl.py, bl.x, bl.y) && !(bl.hm && Upgrades.ghost(bl))) {
       impact(bl.x, bl.y, bl.c, 5);
       bl.life = 0;
       continue;

@@ -40,3 +40,10 @@
 .st-nofit-card { border-color: var(--dg); }
 .st-nofit-card b { color: var(--dg); }
 .st-nofit-card small { display: block; margin-top: 3px; }
+
+/* p1: UPGRADES card (ACCURACY) */
+.st-upcard { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-top: 1px solid var(--ln); }
+.st-uplocked { opacity: .6; }
+.st-pips { display: flex; gap: 4px; }
+.st-pip { flex: 1; height: 8px; border: 1px solid var(--ln); border-radius: 2px; background: var(--bg); }
+.st-pip-on { background: var(--ac); border-color: var(--ac); }

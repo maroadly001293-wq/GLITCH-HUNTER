@@ -17,6 +17,33 @@
 const CoreBay = (function () {
   const KINDS = ["leech", "splicer", "trojan", "breaker"];
 
+  // p1 (lag fix): ctx.shadowBlur is the soft glow, and it is VERY slow on phones. false = a cheap pre-drawn halo instead
+  // (looks almost the same, costs almost nothing). Set true to get the old heavy glow back (only for strong devices).
+  const GLOW = false;
+  const haloCache = {};
+  function haloSprite(color) {
+    let c = haloCache[color];
+    if (c) return c;
+    c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 64;
+    const g = c.getContext("2d");
+    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    gr.addColorStop(0, color);
+    gr.addColorStop(0.35, color);
+    gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    haloCache[color] = c;
+    return c;
+  }
+  function drawHalo(ctx, x, y, r, color, alpha) {
+    const ga = ctx.globalAlpha;
+    ctx.globalAlpha = ga * alpha;
+    ctx.drawImage(haloSprite(color), x - r, y - r, r * 2, r * 2);
+    ctx.globalAlpha = ga;
+  }
+
   const CFG = {
     duration: 270, // seconds of repair at x1.0 speed (the raid definition in raid.js uses the same number)
     bossAt: 0.82, // the boss comes at this part of the repair
@@ -956,9 +983,15 @@ const CoreBay = (function () {
   }
 
   // ------------------------------------------------------------------ drawing: enemies
-  function glow(ctx, c, b) {
-    ctx.shadowColor = c;
-    ctx.shadowBlur = b;
+  // glow(ctx, color, blur[, x, y, r]): with GLOW=false the soft shadow is replaced by a halo of radius r at x,y
+  function glow(ctx, c, b, x, y, r) {
+    if (GLOW) {
+      ctx.shadowColor = c;
+      ctx.shadowBlur = b;
+      return;
+    }
+    ctx.shadowBlur = 0;
+    if (x !== undefined) drawHalo(ctx, x, y, r, c, Math.min(0.55, 0.18 + b / 60));
   }
   function tri(ctx, x, y, r, ang) {
     ctx.beginPath();
@@ -974,7 +1007,7 @@ const CoreBay = (function () {
     ctx.globalAlpha = Math.max(0.2, fade);
     if (b.kind === "leech") {
       const pul = 1 + Math.sin(elapsed * 8 + b.phase) * 0.12;
-      glow(ctx, "#ff2bd6", 12);
+      glow(ctx, "#ff2bd6", 12, b.x, b.y, b.r * 2.6);
       ctx.fillStyle = "#3a0a33";
       ctx.strokeStyle = "#ff2bd6";
       ctx.lineWidth = 2;
@@ -982,13 +1015,14 @@ const CoreBay = (function () {
       ctx.arc(b.x, b.y, b.r * pul, 0, 6.283);
       ctx.fill();
       ctx.stroke();
+      // p1: the 5 spikes in ONE stroke
+      ctx.beginPath();
       for (let i = 0; i < 5; i++) {
         const a = b.phase + (i / 5) * 6.283 + Math.sin(elapsed * 6 + i) * 0.3;
-        ctx.beginPath();
         ctx.moveTo(b.x + Math.cos(a) * b.r * 0.8, b.y + Math.sin(a) * b.r * 0.8);
         ctx.lineTo(b.x + Math.cos(a) * (b.r + 7), b.y + Math.sin(a) * (b.r + 7));
-        ctx.stroke();
       }
+      ctx.stroke();
       ctx.fillStyle = "#ff2bd6";
       ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
       if (b.att) {
@@ -1001,7 +1035,7 @@ const CoreBay = (function () {
     } else if (b.kind === "splicer") {
       const open = 0.35 + Math.abs(Math.sin(elapsed * 7 + b.phase)) * 0.5;
       const face = Math.atan2(core.y - b.y, core.x - b.x);
-      glow(ctx, "#ffe600", 10);
+      glow(ctx, "#ffe600", 10, b.x, b.y, b.r * 2.6);
       ctx.strokeStyle = "#ffe600";
       ctx.fillStyle = "#2a2600";
       ctx.lineWidth = 3;
@@ -1021,7 +1055,7 @@ const CoreBay = (function () {
       const rev = b.rev > 0;
       const face = Math.atan2(core.y - b.y, core.x - b.x);
       const c = rev ? "#ff3b30" : "#00f0ff";
-      glow(ctx, c, rev ? 16 : 8);
+      glow(ctx, c, rev ? 16 : 8, b.x, b.y, b.r * 3);
       ctx.fillStyle = rev ? "#3a0a0a" : "#06262b";
       ctx.strokeStyle = c;
       ctx.lineWidth = 2;
@@ -1036,7 +1070,7 @@ const CoreBay = (function () {
       }
     } else if (b.kind === "breaker") {
       const k = b.slamF > 0 ? 1 + b.slamF * 0.35 : 1;
-      glow(ctx, "#ff6a00", 14);
+      glow(ctx, "#ff6a00", 14, b.x, b.y, b.r * 2.4);
       ctx.fillStyle = "#2b1203";
       ctx.strokeStyle = "#ff6a00";
       ctx.lineWidth = 3;
@@ -1098,7 +1132,9 @@ const CoreBay = (function () {
     const p = bphase === "wait" || fphase ? 1 : progress();
     const hpk = core.hp / 100;
     const charge = fphase === "charge" ? clamp(ft / 2.6, 0, 1) : fphase ? 1 : 0;
+    const coreCol = charge > 0 ? "#ffffff" : hpk > 0.35 ? "#39ff14" : "#ff3b30";
     ctx.save();
+    if (!GLOW) drawHalo(ctx, core.x, core.y, core.r * (2.3 + charge * 1.7), coreCol, 0.5 + charge * 0.4);
     // repair ring
     ctx.lineWidth = 6;
     ctx.strokeStyle = "rgba(0,240,255,0.15)";
@@ -1106,14 +1142,18 @@ const CoreBay = (function () {
     ctx.arc(core.x, core.y, core.r + 16, 0, 6.283);
     ctx.stroke();
     ctx.strokeStyle = "#00f0ff";
-    ctx.shadowColor = "#00f0ff";
-    ctx.shadowBlur = 12;
+    if (GLOW) {
+      ctx.shadowColor = "#00f0ff";
+      ctx.shadowBlur = 12;
+    }
     ctx.beginPath();
     ctx.arc(core.x, core.y, core.r + 16, -Math.PI / 2, -Math.PI / 2 + 6.283 * p);
     ctx.stroke();
     // body
-    ctx.shadowBlur = 20 + charge * 40;
-    ctx.shadowColor = charge > 0 ? "#ffffff" : hpk > 0.35 ? "#39ff14" : "#ff3b30";
+    if (GLOW) {
+      ctx.shadowBlur = 20 + charge * 40;
+      ctx.shadowColor = coreCol;
+    }
     ctx.fillStyle = "#101a14";
     ctx.strokeStyle = charge > 0 ? "#ffffff" : hpk > 0.35 ? "#39ff14" : "#ff3b30";
     ctx.lineWidth = 4;
@@ -1161,8 +1201,7 @@ const CoreBay = (function () {
     for (const a of allies) {
       ctx.save();
       const c = a.hitF > 0 || a.cut > 0 ? "#ffe600" : "#00f0ff";
-      ctx.shadowColor = c;
-      ctx.shadowBlur = 10;
+      glow(ctx, c, 10, a.x, a.y, CFG.ally.r * 3.2);
       ctx.fillStyle = "#06262b";
       ctx.strokeStyle = c;
       ctx.lineWidth = 2;
@@ -1206,8 +1245,7 @@ const CoreBay = (function () {
         ctx.setLineDash([]);
       }
       const hit = nd.hit > 0;
-      ctx.shadowColor = "#ff3b30";
-      ctx.shadowBlur = hit ? 24 : 12;
+      glow(ctx, "#ff3b30", hit ? 24 : 12, nd.x, nd.y, hit ? 62 : 48);
       ctx.fillStyle = hit ? "#ff9d9d" : "#2a0606";
       ctx.strokeStyle = "#ff3b30";
       ctx.lineWidth = 3;
@@ -1264,8 +1302,7 @@ const CoreBay = (function () {
     // NULL POINTERs
     ctx.save();
     for (const o of orbs) {
-      ctx.shadowColor = "#ff3b30";
-      ctx.shadowBlur = 10;
+      glow(ctx, "#ff3b30", 10, o.x, o.y, 22);
       ctx.fillStyle = "#ff3b30";
       ctx.beginPath();
       ctx.arc(o.x, o.y, 7, 0, 6.283);
@@ -1287,8 +1324,7 @@ const CoreBay = (function () {
     const dying = bphase === "dying";
     const jit = dying ? (Math.random() - 0.5) * 8 * Math.min(1, bt / 1.5) : bphase === "exposed" ? (Math.random() - 0.5) * 2 : 0;
     ctx.translate(jit, jit * 0.6);
-    ctx.shadowColor = "#ff3b30";
-    ctx.shadowBlur = B.hit > 0 ? 30 : 16;
+    glow(ctx, "#ff3b30", B.hit > 0 ? 30 : 16, B.x, B.y, 140);
     ctx.fillStyle = B.hit > 0 ? "#3a0f0f" : "#080202";
     ctx.strokeStyle = "#ff3b30";
     ctx.lineWidth = 3;
@@ -1359,8 +1395,10 @@ const CoreBay = (function () {
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - ringR / 2400);
       ctx.strokeStyle = "#ffffff";
-      ctx.shadowColor = "#39ff14";
-      ctx.shadowBlur = 30;
+      if (GLOW) {
+        ctx.shadowColor = "#39ff14";
+        ctx.shadowBlur = 30;
+      }
       ctx.lineWidth = 18;
       ctx.beginPath();
       ctx.arc(core.x, core.y, ringR, 0, 6.283);

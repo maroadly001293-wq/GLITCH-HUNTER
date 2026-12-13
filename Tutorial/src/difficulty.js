@@ -125,6 +125,9 @@ const Difficulty = (function () {
       const i = ORDER.indexOf(lv);
       for (let k = 0; k <= i; k++) d[ORDER[k]] = true;
       save(p);
+      try {
+        if (typeof Upgrades !== "undefined") Upgrades.onRaidDone(id);
+      } catch (e) {}
     },
     // chains: play the explosion once, the first time the raid is seen open
     needsBreak(id) {
