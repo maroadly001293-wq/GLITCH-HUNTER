@@ -137,6 +137,30 @@ const Raid = (function () {
       1: { banner: "SURVIVE 5:00", speed: 1.0, maxBugs: () => 0, gap: () => 999, tiers: [1, 0, 0], specials: [] }
     }
   };
+  // Chapter 1, stage 3: DEFEND THE CORE. One long "wave" (duration = seconds of repair at x1.0 speed). No normal bugs:
+  // src/corebay.js sends its own enemies. The repair speed changes with the ships alive, so the real time differs.
+  // The boss OVERWRITE comes at 82% of the repair; when it falls the Core fires the shockwave and the raid ends.
+  RAIDS["ch1-s3"] = {
+    id: "ch1-s3",
+    chapter: 1,
+    stage: 3,
+    chapterName: "Regular Internet",
+    stageName: "Core-Bay",
+    mapId: "core-bay",
+    title: ["Chapter 1: Regular Internet", "...Core-Bay"],
+    lastWave: 1,
+    boss: "overwrite",
+    bossName: "OVERWRITE",
+    survival: true,
+    corebay: true,
+    duration: 270,
+    blurb: "DEFEND THE CORE: protect it and the small repair ships until the repair is complete. Then the boss: OVERWRITE.",
+    // chance that a kill pays DOUBLE krept: +5% every 25 s of repair (60% at the end)
+    bonus: (wave, t) => Math.min(0.6, Math.floor(t / 25) * 0.05),
+    waves: {
+      1: { banner: "DEFEND THE CORE", speed: 1.0, maxBugs: () => 0, gap: () => 999, tiers: [1, 0, 0], specials: [] }
+    }
+  };
   // Raid 1: every wave adds +10% chance of double krept (wave 1 = 0%, wave 6 = 50%)
   RAIDS["ch1-s1"].bonus = (wave) => Math.min(0.5, (wave - 1) * 0.1);
 
@@ -202,12 +226,14 @@ const Raid = (function () {
     timers.glitch = 0;
     timers.sentry = 0;
     shots = [];
-    if (cur.survival && typeof Euclid !== "undefined") Euclid.begin(M);
+    if (cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.begin(M);
+    if (cur.corebay && typeof CoreBay !== "undefined") CoreBay.begin(M);
     return true;
   }
 
   function end() {
     if (typeof Euclid !== "undefined") Euclid.end();
+    if (typeof CoreBay !== "undefined") CoreBay.end();
     active = false;
     intro = null;
     cur = null;
@@ -329,7 +355,8 @@ const Raid = (function () {
       titleT += dt;
       if (titleT > TITLE_TYPE + TITLE_HOLD + TITLE_FADE) titleT = -1;
     }
-    if (cur && cur.survival && typeof Euclid !== "undefined") Euclid.tick(dt, intro !== null);
+    if (cur && cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.tick(dt, intro !== null);
+    if (cur && cur.corebay && typeof CoreBay !== "undefined") CoreBay.tick(dt, intro !== null);
     updateShots(dt);
   }
 
@@ -934,7 +961,8 @@ const Raid = (function () {
     ctx.rect(0, 0, W, H);
     ctx.fill("evenodd");
 
-    if (cur && cur.survival && typeof Euclid !== "undefined") Euclid.drawBack(ctx, cam, vw, vh, time);
+    if (cur && cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.drawBack(ctx, cam, vw, vh, time);
+    if (cur && cur.corebay && typeof CoreBay !== "undefined") CoreBay.drawBack(ctx, cam, vw, vh, time);
 
     // neon walls
     for (const w of M.walls) {
@@ -960,7 +988,8 @@ const Raid = (function () {
     }
 
     drawBorder(ctx, pulse);
-    if (cur && cur.survival && typeof Euclid !== "undefined") Euclid.drawFront(ctx, cam, vw, vh, time);
+    if (cur && cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.drawFront(ctx, cam, vw, vh, time);
+    if (cur && cur.corebay && typeof CoreBay !== "undefined") CoreBay.drawFront(ctx, cam, vw, vh, time);
 
     // the water-drop rings on the pierced wall
     if (wallT >= 0) {
@@ -1025,7 +1054,8 @@ const Raid = (function () {
 
   function drawScreen(ctx, vw, vh) {
     if (!active) return;
-    if (cur && cur.survival && typeof Euclid !== "undefined") Euclid.drawScreen(ctx, vw, vh);
+    if (cur && cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.drawScreen(ctx, vw, vh);
+    if (cur && cur.corebay && typeof CoreBay !== "undefined") CoreBay.drawScreen(ctx, vw, vh);
     if (flash > 0) {
       ctx.fillStyle = "rgba(233,254,255," + (flash / 0.3) * 0.55 + ")";
       ctx.fillRect(0, 0, vw, vh);
@@ -1083,6 +1113,7 @@ const Raid = (function () {
     },
     // text of the wave timer in the HUD for a survival raid, else null
     label(wave, t) {
+      if (cur && cur.corebay && typeof CoreBay !== "undefined") return CoreBay.label();
       if (!cur || !cur.survival) return null;
       const left = Math.max(0, Math.ceil(cur.duration - t));
       return "SURVIVE " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");

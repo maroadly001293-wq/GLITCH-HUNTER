@@ -283,6 +283,7 @@ function hurt(amount) {
   if (mode !== "game") return;
   // k1: nobody can hurt the ship while EUCLID's warning / entrance cutscene plays
   if (typeof EuclidBoss !== "undefined" && EuclidBoss.frozen()) return;
+  if (typeof CoreBay !== "undefined" && CoreBay.frozen()) return;
   const ramBefore = ram;
   // l1: the raid difficulty multiplies the damage the ship takes
   if (typeof Difficulty !== "undefined") amount *= Difficulty.dmgMul();
@@ -1449,6 +1450,7 @@ function makePopupSprite(lines) {
 const POPUP_SPRITES = POPUP_TEXTS.map(makePopupSprite);
 
 function dropTable(b) {
+  if (typeof CoreBay !== "undefined" && CoreBay.owns(b.kind)) return CoreBay.drops(b);
   if (typeof Euclid !== "undefined" && Euclid.owns(b.kind)) return Euclid.drops(b);
   if (b.kind === "glitch") return GLITCH_DROPS;
   if (b.kind === "popup") return POPUP_DROPS;
@@ -1587,6 +1589,10 @@ function teleportGlitch(b) {
 }
 
 function stepSpecial(b, dt, dx, dy, dist) {
+  if (typeof CoreBay !== "undefined" && CoreBay.owns(b.kind)) {
+    CoreBay.step(b, dt, dx, dy, dist);
+    return;
+  }
   if (typeof Euclid !== "undefined" && Euclid.owns(b.kind)) {
     Euclid.step(b, dt, dx, dy, dist);
     return;
@@ -1630,6 +1636,10 @@ function stepSpecial(b, dt, dx, dy, dist) {
 }
 
 function drawSpecial(b) {
+  if (typeof CoreBay !== "undefined" && CoreBay.owns(b.kind)) {
+    CoreBay.draw(ctx, b);
+    return;
+  }
   if (typeof Euclid !== "undefined" && Euclid.owns(b.kind)) {
     Euclid.draw(ctx, b);
     return;
@@ -2204,7 +2214,8 @@ function finishRaid(opts) {
 const SANDBOX_MAPS = [
   { id: "terminal", name: "THE-TERMINAL", raid: null },
   { id: "sloume", name: "SLOUME-A", raid: "ch1-s1" },
-  { id: "euclid", name: "EUCLID'S-RAGE", raid: "ch1-s2" }
+  { id: "euclid", name: "EUCLID'S-RAGE", raid: "ch1-s2" },
+  { id: "corebay", name: "CORE-BAY", raid: "ch1-s3" }
 ];
 let sandboxMap = "sloume";
 function sandboxMapKey() {

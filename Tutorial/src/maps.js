@@ -83,3 +83,30 @@ GameMaps.register({
   spawns: [{ x: 200, y: 200 }, { x: 1400, y: 200 }, { x: 200, y: 1400 }, { x: 1400, y: 1400 }],
   theme: { border: "#ff2d2d" }
 });
+
+// Core-Bay: Chapter 1 (Regular Internet), stage 3. The Core (the one that broke in the tutorial) stands in the
+// middle as a solid circle: nothing passes through it. Four pylons around it are cover. The raid logic is in src/corebay.js.
+GameMaps.register({
+  id: "core-bay",
+  name: "Core-Bay",
+  type: "closed",
+  width: 1700,
+  height: 1700,
+  start: { x: 850, y: 1580 },
+  entry: { side: "bottom", x: 850 },
+  core: { x: 850, y: 850, r: 62 },
+  walls: [
+    { t: "circle", x: 850, y: 850, r: 62, core: true },
+    { t: "rect", x: 330, y: 330, w: 150, h: 150 },
+    { t: "rect", x: 1220, y: 330, w: 150, h: 150 },
+    { t: "rect", x: 330, y: 1220, w: 150, h: 150 },
+    { t: "rect", x: 1220, y: 1220, w: 150, h: 150 }
+  ],
+  spawns: [
+    { x: 150, y: 150 }, { x: 850, y: 60 }, { x: 1550, y: 150 },
+    { x: 60, y: 850 }, { x: 1640, y: 850 },
+    { x: 150, y: 1550 }, { x: 1550, y: 1550 },
+    { x: 60, y: 450 }, { x: 60, y: 1250 }, { x: 1640, y: 450 }, { x: 1640, y: 1250 },
+    { x: 450, y: 60 }, { x: 1250, y: 60 }
+  ]
+});

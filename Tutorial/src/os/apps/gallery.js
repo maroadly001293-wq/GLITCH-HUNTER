@@ -12,8 +12,23 @@ OSApps.register({
     // the bosses of the raids (record key = id, id:hard, id:hacker)
     const RAID_BOSSES = [
       { id: "the-worm", name: "THE-WORM", raid: "ch1-s1", where: "Chapter 1 - The First Raid", draw: drawWorm },
-      { id: "euclid", name: "EUCLID", raid: "ch1-s2", where: "Chapter 1 - Euclid's Rage", draw: drawEuclid }
+      { id: "euclid", name: "EUCLID", raid: "ch1-s2", where: "Chapter 1 - Euclid's Rage", draw: drawEuclid },
+      { id: "overwrite", name: "OVERWRITE", raid: "ch1-s3", where: "Chapter 1 - Core-Bay", draw: drawOverwrite }
     ];
+
+    function drawOverwrite(g, w, h) {
+      g.fillStyle = "#080202";
+      g.strokeStyle = "#ff3b30";
+      g.lineWidth = 3;
+      g.fillRect(w * 0.12, h * 0.2, w * 0.76, h * 0.6);
+      g.strokeRect(w * 0.12, h * 0.2, w * 0.76, h * 0.6);
+      g.fillStyle = "#ff3b30";
+      g.fillRect(w * 0.12, h * 0.2, w * 0.76, h * 0.14);
+      g.font = "bold 9px monospace";
+      g.fillText("> rm -rf core", w * 0.18, h * 0.5);
+      g.fillText("> write 0x0", w * 0.18, h * 0.64);
+      g.fillRect(w * 0.18, h * 0.68, 6, 8);
+    }
 
     function drawWorm(g, w, h) {
       const img = new Image();

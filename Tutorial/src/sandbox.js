@@ -34,15 +34,20 @@ const Sandbox = (function () {
     { id: "vertex", label: "VERTEX", raid: true, spawn: () => Euclid.spawnEnemy("vertex") },
     { id: "ortho", label: "ORTHO", raid: true, spawn: () => Euclid.spawnEnemy("ortho") },
     { id: "radius", label: "RADIUS", raid: true, spawn: () => Euclid.spawnEnemy("radius") },
-    { id: "compass", label: "COMPASS", raid: true, spawn: () => Euclid.spawnEnemy("compass") }
+    { id: "compass", label: "COMPASS", raid: true, spawn: () => Euclid.spawnEnemy("compass") },
+    { id: "leech", label: "LEECH", raid: true, spawn: () => CoreBay.spawnEnemy("leech") },
+    { id: "splicer", label: "SPLICER", raid: true, spawn: () => CoreBay.spawnEnemy("splicer") },
+    { id: "trojan", label: "TROJAN", raid: true, spawn: () => CoreBay.spawnEnemy("trojan") },
+    { id: "breaker", label: "RAM-BREAKER", raid: true, spawn: () => CoreBay.spawnEnemy("breaker") }
   ];
 
   // k3: the creatures are filed by raid
   const GROUPS = [
     { id: "raid1", title: "THE FIRST RAID", kinds: ["bug0", "bug1", "bug2", "glitch", "popup", "link", "sentry"] },
-    { id: "raid2", title: "EUCLID'S RAGE", kinds: ["vertex", "ortho", "radius", "compass"] }
+    { id: "raid2", title: "EUCLID'S RAGE", kinds: ["vertex", "ortho", "radius", "compass"] },
+    { id: "raid3", title: "CORE-BAY", kinds: ["leech", "splicer", "trojan", "breaker"] }
   ];
-  let openGroup = { raid1: false, raid2: false };
+  let openGroup = { raid1: false, raid2: false, raid3: false };
 
   function kindById(id) {
     return KINDS.find((k) => k.id === id);
@@ -256,6 +261,7 @@ const Sandbox = (function () {
     });
     panel.appendChild(bossCard(wormPic(), "THE-WORM", "SLOUME-A", () => fightOn("sloume", sandboxWorm)));
     panel.appendChild(bossCard(euclidPic(), "EUCLID", "EUCLID'S-RAGE", () => fightOn("euclid", sandboxEuclid)));
+    panel.appendChild(bossCard(CoreBay.pic(), "OVERWRITE", "CORE-BAY", () => fightOn("corebay", CoreBay.sandboxBoss)));
     if (msg) panel.appendChild(h("div", "sbx-msg", msg));
 
     const acts = h("div", "sbx-acts");

@@ -155,7 +155,7 @@ function buildRaidCard(parent, r, b) {
   const inner = b.el("div", "br-raid-in");
   inner.appendChild(b.el("b", "", "Stage " + r.stage + " - " + r.stageName));
   inner.appendChild(b.el("div", "", "Map: " + r.mapName));
-  inner.appendChild(b.el("small", "br-dim", (r.survival ? "SURVIVAL: stay alive for " + Math.round(r.duration / 60) + " minutes. " + (r.boss ? "Then the boss: " + (r.bossName || r.boss) + "." : "The boss is coming soon.") : r.boss ? "Waves 1-" + r.lastWave + " + boss: " + (r.bossName || r.boss) + "." : "Waves 1-" + r.lastWave + " are open. The boss is coming soon.")));
+  inner.appendChild(b.el("small", "br-dim", (r.blurb ? r.blurb : r.survival ? "SURVIVAL: stay alive for " + Math.round(r.duration / 60) + " minutes. " + (r.boss ? "Then the boss: " + (r.bossName || r.boss) + "." : "The boss is coming soon.") : r.boss ? "Waves 1-" + r.lastWave + " + boss: " + (r.bossName || r.boss) + "." : "Waves 1-" + r.lastWave + " are open. The boss is coming soon.")));
   c.appendChild(inner);
 
   if (!open) {
