@@ -2204,7 +2204,7 @@ function finishRaid(opts) {
   }
   leaveRaid();
   if (typeof BrowserNotify !== "undefined" && def) {
-    BrowserNotify.push("Raid cleared: Chapter " + def.chapter + " - " + def.stageName + " [" + Difficulty.info(lv).name + "] (" + (opts.boss ? "boss " + opts.boss : def.survival ? "survived " + Math.round(def.duration / 60) + " min" : "wave " + def.lastWave) + "). +" + earned + " krept");
+    BrowserNotify.push("Raid cleared: Chapter " + def.chapter + " - " + def.stageName + " [" + Difficulty.info(lv).name + "] (" + (opts.boss ? "boss " + opts.boss : def.doneText ? def.doneText : def.survival ? "survived " + Math.round(def.duration / 60) + " min" : "wave " + def.lastWave) + "). +" + earned + " krept");
     if (wasLocked && Difficulty.raidUnlocked(next.id)) BrowserNotify.push("New raid unlocked: " + next.stageName + ". The chains are waiting in Browser > Raids.");
   }
   OS.showDesktop({ openApp: "browser", result: { page: "raids" }, fromWhite: !!opts.fromWhite });
@@ -2218,7 +2218,8 @@ const SANDBOX_MAPS = [
   { id: "terminal", name: "THE-TERMINAL", raid: null },
   { id: "sloume", name: "SLOUME-A", raid: "ch1-s1" },
   { id: "euclid", name: "EUCLID'S-RAGE", raid: "ch1-s2" },
-  { id: "corebay", name: "CORE-BAY", raid: "ch1-s3" }
+  { id: "corebay", name: "CORE-BAY", raid: "ch1-s3" },
+  { id: "disk", name: "DYING-DISK", raid: "ch1-s4" }
 ];
 let sandboxMap = "sloume";
 function sandboxMapKey() {
@@ -2902,7 +2903,7 @@ function loop(timestamp) {
   // l1: an error here used to stop the whole loop (frozen screen): now it can never stop the game
   try {
     if (typeof Music !== "undefined") {
-      Music.update({ mode: mode, paused: paused, phase: typeof RaidBoss !== "undefined" && RaidBoss.bossMusic() ? "boss_worm" : wavePhase, bugs: bugs.length, ram: ram });
+      Music.update({ mode: typeof DiskMaze !== "undefined" && DiskMaze.silenceMusic() ? "disk" : mode, paused: paused, phase: typeof RaidBoss !== "undefined" && RaidBoss.bossMusic() ? "boss_worm" : wavePhase, bugs: bugs.length, ram: ram });
     }
     // overclock aura + sounds (src/oc-fx.js)
     if (typeof OcFx !== "undefined") OcFx.update({ mode: mode, paused: paused, oc: Hardware.oc }, dt);

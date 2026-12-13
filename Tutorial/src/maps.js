@@ -110,3 +110,17 @@ GameMaps.register({
     { x: 450, y: 60 }, { x: 1250, y: 60 }
   ]
 });
+
+// Dying-Disk: Chapter 1 (Regular Internet), stage 4. The map is only a big square: src/disk.js builds a NEW round maze
+// inside it every run (the disk is a circle of radius 1700 in the middle) and fixes the start (the disk gate) itself.
+GameMaps.register({
+  id: "dying-disk",
+  name: "Dying-Disk",
+  type: "maze",
+  width: 3600,
+  height: 3600,
+  start: { x: 1800, y: 3400 },
+  entry: { side: "bottom", x: 1800 },
+  walls: [],
+  spawns: [{ x: 1800, y: 1500 }, { x: 1500, y: 1800 }, { x: 2100, y: 1800 }, { x: 1800, y: 2100 }]
+});

@@ -161,6 +161,27 @@ const Raid = (function () {
       1: { banner: "DEFEND THE CORE", speed: 1.0, maxBugs: () => 0, gap: () => 999, tiers: [1, 0, 0], specials: [] }
     }
   };
+  // Chapter 1, stage 4: THE DYING DISK. No enemies, no UI: only the joystick. src/disk.js builds a new round maze every run,
+  // keeps its own clock (20:00, HACKER 15:00, then 5:00 to escape) and ends the raid itself. "duration" is only a huge
+  // number so that the normal wave timer never ends the raid.
+  RAIDS["ch1-s4"] = {
+    id: "ch1-s4",
+    chapter: 1,
+    stage: 4,
+    chapterName: "Regular Internet",
+    stageName: "Dying Disk",
+    mapId: "dying-disk",
+    title: ["Chapter 1: Regular Internet", "...Dying Disk"],
+    lastWave: 1,
+    boss: null,
+    disk: true,
+    duration: 99999,
+    doneText: "file recovered",
+    blurb: "NO COMBAT. An old disk is dying: find ONE file in a huge maze before time runs out (20 min, HACKER 15 min), then escape in 5 min while it collapses. Reward: 20,000 krept.",
+    waves: {
+      1: { banner: "FIND THE FILE", speed: 1.0, maxBugs: () => 0, gap: () => 999, tiers: [1, 0, 0], specials: [] }
+    }
+  };
   // Raid 1: every wave adds +10% chance of double krept (wave 1 = 0%, wave 6 = 50%)
   RAIDS["ch1-s1"].bonus = (wave) => Math.min(0.5, (wave - 1) * 0.1);
 
@@ -218,7 +239,7 @@ const Raid = (function () {
     flash = 0;
     titleT = -1;
     blend = 0;
-    intro = opts.skipIntro ? null : { t: 0, hit: false };
+    intro = opts.skipIntro ? null : cur.disk ? { t: 0, hit: true, disk: true } : { t: 0, hit: false };
     onIntroDone = opts.onIntroDone || null;
     ship = { x: 0, y: 0, v: 0 };
     timers.link = 0;
@@ -228,12 +249,14 @@ const Raid = (function () {
     shots = [];
     if (cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.begin(M);
     if (cur.corebay && typeof CoreBay !== "undefined") CoreBay.begin(M);
+    if (cur.disk && typeof DiskMaze !== "undefined") DiskMaze.begin(M);
     return true;
   }
 
   function end() {
     if (typeof Euclid !== "undefined") Euclid.end();
     if (typeof CoreBay !== "undefined") CoreBay.end();
+    if (typeof DiskMaze !== "undefined") DiskMaze.end();
     active = false;
     intro = null;
     cur = null;
@@ -246,7 +269,7 @@ const Raid = (function () {
   }
 
   function placePlayer(player, cam, vw, vh) {
-    if (intro) {
+    if (intro && !(cur && cur.disk)) {
       player.x = M.entry.x;
       player.y = M.height + SPAWN_BELOW;
       player.angle = 0;
@@ -297,6 +320,15 @@ const Raid = (function () {
   function updateIntro(dt, player, cam, vw, vh) {
     const it = intro;
     if (!it) return;
+    if (it.disk) {
+      DiskMaze.updateIntro(dt, it, player, cam, vw, vh, () => {
+        intro = null;
+        blend = 0;
+        ship.v = 0;
+        if (onIntroDone) onIntroDone();
+      });
+      return;
+    }
     it.t += dt;
     const t = it.t;
     const H = M.height;
@@ -357,12 +389,17 @@ const Raid = (function () {
     }
     if (cur && cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.tick(dt, intro !== null);
     if (cur && cur.corebay && typeof CoreBay !== "undefined") CoreBay.tick(dt, intro !== null);
+    if (cur && cur.disk && typeof DiskMaze !== "undefined") DiskMaze.tick(dt, intro !== null);
     updateShots(dt);
   }
 
   // ------------------------------------------------------------------ walls
   // push a round object (x, y, radius rad) out of the map border and out of every wall
   function collide(o, rad) {
+    if (cur && cur.disk && typeof DiskMaze !== "undefined") {
+      DiskMaze.collide(o, rad || o.r || 10);
+      return;
+    }
     const R = rad || o.r || 10;
     for (let pass = 0; pass < 2; pass++) {
       o.x = clamp(o.x, R, M.width - R);
@@ -963,6 +1000,7 @@ const Raid = (function () {
 
     if (cur && cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.drawBack(ctx, cam, vw, vh, time);
     if (cur && cur.corebay && typeof CoreBay !== "undefined") CoreBay.drawBack(ctx, cam, vw, vh, time);
+    if (cur && cur.disk && typeof DiskMaze !== "undefined") DiskMaze.drawBack(ctx, cam, vw, vh, time);
 
     // neon walls
     for (const w of M.walls) {
@@ -987,9 +1025,10 @@ const Raid = (function () {
       ctx.stroke();
     }
 
-    drawBorder(ctx, pulse);
+    if (!(cur && cur.disk)) drawBorder(ctx, pulse);
     if (cur && cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.drawFront(ctx, cam, vw, vh, time);
     if (cur && cur.corebay && typeof CoreBay !== "undefined") CoreBay.drawFront(ctx, cam, vw, vh, time);
+    if (cur && cur.disk && typeof DiskMaze !== "undefined") DiskMaze.drawFront(ctx, cam, vw, vh, time);
 
     // the water-drop rings on the pierced wall
     if (wallT >= 0) {
@@ -1056,6 +1095,7 @@ const Raid = (function () {
     if (!active) return;
     if (cur && cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.drawScreen(ctx, vw, vh);
     if (cur && cur.corebay && typeof CoreBay !== "undefined") CoreBay.drawScreen(ctx, vw, vh);
+    if (cur && cur.disk && typeof DiskMaze !== "undefined") DiskMaze.drawScreen(ctx, vw, vh);
     if (flash > 0) {
       ctx.fillStyle = "rgba(233,254,255," + (flash / 0.3) * 0.55 + ")";
       ctx.fillRect(0, 0, vw, vh);
