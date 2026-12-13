@@ -42,6 +42,7 @@ const DiskMaze = (function () {
 
   // ---------------------------------------------------------------- state
   let running = false;
+  let runId = 0; // changes with every new maze (an object's saved position is only valid inside one run)
   let M = null;
   let lvKey = "normal";
   let LV = CFG.LEVELS.normal;
@@ -259,48 +260,45 @@ const DiskMaze = (function () {
     }
   }
 
+  // each push function moves the object out of the wall and returns how deep it was inside (0 = it was free)
   function pushPoint(o, px, py, hT) {
     const dx = o.x - px;
     const dy = o.y - py;
     const d = Math.hypot(dx, dy);
-    if (d < hT) {
-      if (d < 0.001) {
-        o.x = px + hT;
-        return;
-      }
-      o.x = px + (dx / d) * hT;
-      o.y = py + (dy / d) * hT;
+    if (d >= hT) return 0;
+    if (d < 0.001) {
+      o.x = px + hT;
+      return hT;
     }
+    o.x = px + (dx / d) * hT;
+    o.y = py + (dy / d) * hT;
+    return hT - d;
   }
   function pushSegment(o, ax, ay, bx, by, hT) {
     const sx = bx - ax;
     const sy = by - ay;
     const l2 = sx * sx + sy * sy;
     const t = l2 > 0 ? clamp(((o.x - ax) * sx + (o.y - ay) * sy) / l2, 0, 1) : 0;
-    pushPoint(o, ax + sx * t, ay + sy * t, hT);
+    return pushPoint(o, ax + sx * t, ay + sy * t, hT);
   }
   function pushArc(o, rho, a0, a1, hT, phi, r) {
     if (phi >= a0 && phi <= a1) {
       const d = r - rho;
-      if (Math.abs(d) < hT) {
-        const nr = rho + (d >= 0 ? hT : -hT);
-        o.x = CX + Math.cos(phi) * nr;
-        o.y = CY + Math.sin(phi) * nr;
-      }
-    } else {
-      pushPoint(o, CX + Math.cos(a0) * rho, CY + Math.sin(a0) * rho, hT);
-      pushPoint(o, CX + Math.cos(a1) * rho, CY + Math.sin(a1) * rho, hT);
+      if (Math.abs(d) >= hT) return 0;
+      const nr = rho + (d >= 0 ? hT : -hT);
+      o.x = CX + Math.cos(phi) * nr;
+      o.y = CY + Math.sin(phi) * nr;
+      return hT - Math.abs(d);
     }
+    return Math.max(pushPoint(o, CX + Math.cos(a0) * rho, CY + Math.sin(a0) * rho, hT), pushPoint(o, CX + Math.cos(a1) * rho, CY + Math.sin(a1) * rho, hT));
   }
 
-  // push a round object (radius rad) out of every wall near it. (replaces the normal Raid.collide for this raid)
-  function collide(o, rad) {
-    const R = rad || 12;
-    o.x = clamp(o.x, R, CFG.MAP - R);
-    o.y = clamp(o.y, R, CFG.MAP - R);
-    if (!running || !cells.length) return;
-    const hT = CFG.WALL / 2 + R;
-    for (let pass = 0; pass < 2; pass++) {
+  // push the object out of every wall near it (4 rounds, because in a corner one wall pushes it into the other).
+  // returns how deep it still was inside a wall in the last round (0 = free)
+  function resolve(o, hT) {
+    let worst = 0;
+    for (let pass = 0; pass < 4; pass++) {
+      worst = 0;
       const dx = o.x - CX;
       const dy = o.y - CY;
       const r = Math.hypot(dx, dy);
@@ -314,13 +312,79 @@ const DiskMaze = (function () {
         for (let dj = -1; dj <= 1; dj++) {
           const c = idx[k][(((jc + dj) % n) + n) % n];
           if (!c.links.has(c.cw)) {
-            pushSegment(o, CX + Math.cos(c.a1) * c.ri, CY + Math.sin(c.a1) * c.ri, CX + Math.cos(c.a1) * c.ro, CY + Math.sin(c.a1) * c.ro, hT);
+            worst = Math.max(worst, pushSegment(o, CX + Math.cos(c.a1) * c.ri, CY + Math.sin(c.a1) * c.ri, CX + Math.cos(c.a1) * c.ro, CY + Math.sin(c.a1) * c.ro, hT));
           }
-          if (c.par < 0 || !c.links.has(c.par)) pushArc(o, c.ri, c.a0, c.a1, hT, phi, r);
-          if (c.i === N - 1 && !c.open) pushArc(o, c.ro, c.a0, c.a1, hT, phi, r);
+          if (c.par < 0 || !c.links.has(c.par)) worst = Math.max(worst, pushArc(o, c.ri, c.a0, c.a1, hT, phi, r));
+          if (c.i === N - 1 && !c.open) worst = Math.max(worst, pushArc(o, c.ro, c.a0, c.a1, hT, phi, r));
         }
       }
+      if (worst < 0.01) break;
     }
+    return worst;
+  }
+
+  function clampMap(o, R) {
+    o.x = clamp(o.x, R, CFG.MAP - R);
+    o.y = clamp(o.y, R, CFG.MAP - R);
+  }
+
+  // may the object go from cell `from` to cell `to` (-1 = outside the disk)? only through a link, or out through the open exit
+  function crossingAllowed(from, to, o) {
+    if (from === to) return true;
+    if (from < 0) return true; // already outside (after the exit)
+    if (to < 0) {
+      const r = Math.hypot(o.x - CX, o.y - CY);
+      return r >= CFG.R0 + N * W && cells[from].open === true;
+    }
+    return cells[from].links.has(to);
+  }
+
+  // Moves the object from where it was last frame to where it wants to be, in steps of at most 5 pixels. Every step is pushed out
+  // of the walls; a step that would end deep inside a wall, or that would change the cell without an opening, is refused.
+  // So a lag frame (a big step), a corner or a fast ship can never carry the ship through a wall.
+  function collide(o, rad) {
+    const R = rad || 12;
+    if (!running || !cells.length) {
+      clampMap(o, R);
+      return;
+    }
+    const hT = CFG.WALL / 2 + R;
+    const tx = o.x;
+    const ty = o.y;
+    if (o._dsRun !== runId || Math.hypot(tx - o._dsX, ty - o._dsY) > 300) {
+      // first time (or the object was moved far on purpose): just push it out
+      clampMap(o, R);
+      resolve(o, hT);
+      const c0 = cellAt(o.x, o.y);
+      o._dsRun = runId;
+      o._dsX = o.x;
+      o._dsY = o.y;
+      o._dsC = c0 ? c0.id : -1;
+      return;
+    }
+    const dx = tx - o._dsX;
+    const dy = ty - o._dsY;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 5));
+    let cx = o._dsX;
+    let cy = o._dsY;
+    let cc = o._dsC;
+    for (let s = 0; s < steps; s++) {
+      o.x = cx + dx / steps;
+      o.y = cy + dy / steps;
+      clampMap(o, R);
+      const worst = resolve(o, hT);
+      const nc = cellAt(o.x, o.y);
+      const nid = nc ? nc.id : -1;
+      if (worst > hT * 0.5 || !crossingAllowed(cc, nid, o)) continue; // refused: the ship stays where it was
+      cx = o.x;
+      cy = o.y;
+      cc = nid;
+    }
+    o.x = cx;
+    o.y = cy;
+    o._dsX = cx;
+    o._dsY = cy;
+    o._dsC = cc;
   }
 
   // ---------------------------------------------------------------- start of a run
@@ -333,6 +397,7 @@ const DiskMaze = (function () {
   }
 
   function makeRun() {
+    runId++;
     lvKey = pickLevel();
     LV = CFG.LEVELS[lvKey];
     const seed = (Math.random() * 4294967296) >>> 0;
