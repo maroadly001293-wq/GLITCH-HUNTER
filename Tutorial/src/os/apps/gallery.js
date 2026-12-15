@@ -13,7 +13,8 @@ OSApps.register({
     const RAID_BOSSES = [
       { id: "the-worm", name: "THE-WORM", raid: "ch1-s1", where: "Chapter 1 - The First Raid", draw: drawWorm },
       { id: "euclid", name: "EUCLID", raid: "ch1-s2", where: "Chapter 1 - Euclid's Rage", draw: drawEuclid },
-      { id: "overwrite", name: "OVERWRITE", raid: "ch1-s3", where: "Chapter 1 - Core-Bay", draw: drawOverwrite }
+      { id: "overwrite", name: "OVERWRITE", raid: "ch1-s3", where: "Chapter 1 - Core-Bay", draw: drawOverwrite },
+      { id: "the-haker", name: "THE-HAKER", raid: "ch1-s5", where: "Chapter 1 - Haker-Hall", draw: (g, w, h) => Haker.drawPhoto(g, w, h) }
     ];
 
     function drawOverwrite(g, w, h) {

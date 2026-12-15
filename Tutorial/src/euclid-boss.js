@@ -304,7 +304,7 @@ const EuclidBoss = (function () {
     if (arr.length > 1 && i === lastLine[key]) i = (i + 1) % arr.length;
     lastLine[key] = i;
     const e = arr[i];
-    return e[CFG.lang] || e.en;
+    return e[typeof Lang !== "undefined" ? Lang.get() : CFG.lang] || e.en;
   }
 
   // say(key): one of the ready sentences. He does not talk twice within a few seconds unless force is true.

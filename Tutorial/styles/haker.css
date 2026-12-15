@@ -1,0 +1,29 @@
+/* THE-HAKER (stage 5): his touch locks the buttons for 2 s (and OVERCLOCK for 5 s). The classes are set by src/haker.js. */
+#game.hk-btn-off #ocButton,
+#game.hk-btn-off #pauseButton {
+  pointer-events: none;
+  opacity: 0.25;
+  filter: grayscale(1) contrast(1.4);
+}
+#ocButton.hk-oc-off {
+  pointer-events: none;
+  opacity: 0.3;
+  filter: grayscale(1);
+  outline: 2px dashed #ff3b30;
+}
+
+/* Arabic: the text of the desktop menus reads right-to-left by itself (the layout of the screen does not flip) */
+body.lang-ar .os-sm-row span,
+body.lang-ar .os-icon span,
+body.lang-ar .os-wtitle,
+body.lang-ar .os-task,
+body.lang-ar .br-card,
+body.lang-ar .br-h,
+body.lang-ar .br-dim,
+body.lang-ar .br-btn {
+  unicode-bidi: plaintext;
+  font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+}
+body.lang-ar .os-sm-row span {
+  text-align: start;
+}

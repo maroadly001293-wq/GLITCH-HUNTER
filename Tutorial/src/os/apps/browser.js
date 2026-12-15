@@ -153,9 +153,9 @@ function buildRaidCard(parent, r, b) {
   const breaking = open && Difficulty.needsBreak(r.id);
   const c = b.el("div", "br-card br-raid" + (open && !breaking ? "" : " br-raid-hold"));
   const inner = b.el("div", "br-raid-in");
-  inner.appendChild(b.el("b", "", "Stage " + r.stage + " - " + r.stageName));
-  inner.appendChild(b.el("div", "", "Map: " + r.mapName));
-  inner.appendChild(b.el("small", "br-dim", (r.blurb ? r.blurb : r.survival ? "SURVIVAL: stay alive for " + Math.round(r.duration / 60) + " minutes. " + (r.boss ? "Then the boss: " + (r.bossName || r.boss) + "." : "The boss is coming soon.") : r.boss ? "Waves 1-" + r.lastWave + " + boss: " + (r.bossName || r.boss) + "." : "Waves 1-" + r.lastWave + " are open. The boss is coming soon.")));
+  inner.appendChild(b.el("b", "", Lang.t("Stage") + " " + r.stage + " - " + Lang.t(r.stageName)));
+  inner.appendChild(b.el("div", "", Lang.t("Map:") + " " + Lang.t(r.mapName)));
+  inner.appendChild(b.el("small", "br-dim", (r.blurb ? Lang.t(r.blurb) : r.survival ? "SURVIVAL: stay alive for " + Math.round(r.duration / 60) + " minutes. " + (r.boss ? "Then the boss: " + (r.bossName || r.boss) + "." : "The boss is coming soon.") : r.boss ? "Waves 1-" + r.lastWave + " + boss: " + (r.bossName || r.boss) + "." : "Waves 1-" + r.lastWave + " are open. The boss is coming soon.")));
   c.appendChild(inner);
 
   if (!open) {
@@ -175,15 +175,19 @@ function buildRaidCard(parent, r, b) {
   const info = b.el("small", "br-dim", "");
   const showInfo = function (lv) {
     const L = Difficulty.info(lv);
+    if (r.single) {
+      info.textContent = Lang.t("ONE DIFFICULTY. No multipliers: this is the last fight of the demo.");
+      return;
+    }
     info.textContent = "Enemy and boss health x" + L.hp + "  |  krept x" + L.pay + "  |  damage to you x" + L.dmg + "  |  enemies faster x" + L.spd;
   };
   showInfo(sel);
   const row = b.el("div", "br-row br-diff");
-  Difficulty.ORDER.forEach(function (lv) {
+  (r.single ? ["normal"] : Difficulty.ORDER).forEach(function (lv) {
     const L = Difficulty.info(lv);
     const ok = Difficulty.levelUnlocked(r.id, lv);
     const done = Difficulty.done(r.id, lv);
-    const btn = b.el("div", "br-btn br-dbtn" + (lv === sel ? " br-on" : "") + (ok ? "" : " br-off"), (ok ? "" : "\uD83D\uDD12 ") + L.name + (done ? " \u2713" : ""));
+    const btn = b.el("div", "br-btn br-dbtn" + (lv === sel ? " br-on" : "") + (ok ? "" : " br-off"), (ok ? "" : "\uD83D\uDD12 ") + Lang.t(L.name) + (done ? " \u2713" : ""));
     b.hot(btn, function () {
       if (!ok) {
         info.textContent = L.name + " is locked: finish " + (lv === "hard" ? "NORMAL" : "HARD") + " first.";
@@ -196,12 +200,12 @@ function buildRaidCard(parent, r, b) {
   });
   inner.appendChild(row);
   inner.appendChild(info);
-  const go = b.el("div", "br-btn", "ENTER RAID" + (sel === "normal" ? "" : " - " + Difficulty.info(sel).name));
+  const go = b.el("div", "br-btn", Lang.t("ENTER RAID") + (sel === "normal" ? "" : " - " + Difficulty.info(sel).name));
   b.hot(go, function () {
     b.startRaid(r.id, sel);
   });
   inner.appendChild(go);
-  inner.appendChild(b.el("small", "br-dim", Difficulty.done(r.id, "normal") ? "" : "Finish it on any difficulty to open the next raid."));
+  inner.appendChild(b.el("small", "br-dim", Difficulty.done(r.id, "normal") ? "" : Lang.t("Finish it on any difficulty to open the next raid.")));
   parent.appendChild(c);
 
   if (breaking) {
@@ -249,7 +253,7 @@ const BrowserSites = [
     title: "Raids",
     words: ["raid", "missions", "map", "maps", "chrome", "play", "mission", "gameplay"],
     build(page, b) {
-      page.appendChild(b.el("div", "br-h", "Raid center"));
+      page.appendChild(b.el("div", "br-h", Lang.t("Raid center")));
       if (typeof Compat !== "undefined") {
         const bt = Compat.boot();
         if (!bt.ok) {
@@ -277,21 +281,21 @@ const BrowserSites = [
           const ch = chapters[n];
           const open = !!RaidsOpen[n];
           const wrap = b.el("div", "br-card br-chap");
-          const head = b.el("div", "br-chap-h", (open ? "v " : "> ") + "Chapter " + n + ": " + ch.name);
+          const head = b.el("div", "br-chap-h", (open ? "v " : "> ") + Lang.t("Chapter") + " " + n + ": " + Lang.t(ch.name));
           wrap.appendChild(head);
-          wrap.appendChild(b.el("small", "br-dim", ch.list.length + " raids" + (open ? "" : "  -  tap to open")));
+          wrap.appendChild(b.el("small", "br-dim", ch.list.length + " " + Lang.t("raids") + (open ? "" : "  -  " + Lang.t("tap to open"))));
           b.hot(head, () => {
             RaidsOpen[n] = !RaidsOpen[n];
             b.reload(true);
           });
           if (open) {
             ch.list.forEach((r) => buildRaidCard(wrap, r, b));
-            wrap.appendChild(b.el("div", "br-soon", "Coming soon"));
+            wrap.appendChild(b.el("div", "br-soon", Lang.t("Coming soon")));
           }
           page.appendChild(wrap);
         });
       // more chapters will come
-      page.appendChild(b.el("div", "br-soon", "Coming soon"));
+      page.appendChild(b.el("div", "br-soon", Lang.t("Coming soon")));
     }
   },
   {

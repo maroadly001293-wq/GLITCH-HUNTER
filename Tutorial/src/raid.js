@@ -182,6 +182,29 @@ const Raid = (function () {
       1: { banner: "FIND THE FILE", speed: 1.0, maxBugs: () => 0, gap: () => 999, tiers: [1, 0, 0], specials: [] }
     }
   };
+  // Chapter 1, stage 5: THE-HAKER, the last fight of the demo. One "wave" of \"duration\" seconds: the SWARM (src/haker.js sends
+  // hundreds of simple shapes), then everything freezes (STOP!!!...) and the boss THE-HAKER / "Spritev" comes. ONE difficulty only.
+  RAIDS["ch1-s5"] = {
+    id: "ch1-s5",
+    chapter: 1,
+    stage: 5,
+    chapterName: "Regular Internet",
+    stageName: "THE-HAKER",
+    mapId: "haker-hall",
+    title: ["Chapter 1: Regular Internet", "...THE-HAKER"],
+    lastWave: 1,
+    boss: "spritev",
+    bossName: "THE-HAKER",
+    survival: true,
+    haker: true,
+    single: true,
+    duration: 75,
+    blurb: "THE HALL OF THE HAKER: a huge swarm of simple shapes, then the boss THE-HAKER (\"Spritev\"). One difficulty. Reward: 200,000 krept.",
+    bonus: (wave, t) => Math.min(0.5, Math.floor(t / 10) * 0.05),
+    waves: {
+      1: { banner: "THE SWARM", speed: 1.0, maxBugs: () => 0, gap: () => 999, tiers: [1, 0, 0], specials: [] }
+    }
+  };
   // Raid 1: every wave adds +10% chance of double krept (wave 1 = 0%, wave 6 = 50%)
   RAIDS["ch1-s1"].bonus = (wave) => Math.min(0.5, (wave - 1) * 0.1);
 
@@ -247,9 +270,10 @@ const Raid = (function () {
     timers.glitch = 0;
     timers.sentry = 0;
     shots = [];
-    if (cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.begin(M);
+    if (cur.survival && !cur.corebay && !cur.haker && typeof Euclid !== "undefined") Euclid.begin(M);
     if (cur.corebay && typeof CoreBay !== "undefined") CoreBay.begin(M);
     if (cur.disk && typeof DiskMaze !== "undefined") DiskMaze.begin(M);
+    if (cur.haker && typeof Haker !== "undefined") Haker.begin(M);
     return true;
   }
 
@@ -257,6 +281,7 @@ const Raid = (function () {
     if (typeof Euclid !== "undefined") Euclid.end();
     if (typeof CoreBay !== "undefined") CoreBay.end();
     if (typeof DiskMaze !== "undefined") DiskMaze.end();
+    if (typeof Haker !== "undefined") Haker.end();
     active = false;
     intro = null;
     cur = null;
@@ -387,9 +412,10 @@ const Raid = (function () {
       titleT += dt;
       if (titleT > TITLE_TYPE + TITLE_HOLD + TITLE_FADE) titleT = -1;
     }
-    if (cur && cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.tick(dt, intro !== null);
+    if (cur && cur.survival && !cur.corebay && !cur.haker && typeof Euclid !== "undefined") Euclid.tick(dt, intro !== null);
     if (cur && cur.corebay && typeof CoreBay !== "undefined") CoreBay.tick(dt, intro !== null);
     if (cur && cur.disk && typeof DiskMaze !== "undefined") DiskMaze.tick(dt, intro !== null);
+    if (cur && cur.haker && typeof Haker !== "undefined") Haker.tick(dt, intro !== null);
     updateShots(dt);
   }
 
@@ -998,9 +1024,10 @@ const Raid = (function () {
     ctx.rect(0, 0, W, H);
     ctx.fill("evenodd");
 
-    if (cur && cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.drawBack(ctx, cam, vw, vh, time);
+    if (cur && cur.survival && !cur.corebay && !cur.haker && typeof Euclid !== "undefined") Euclid.drawBack(ctx, cam, vw, vh, time);
     if (cur && cur.corebay && typeof CoreBay !== "undefined") CoreBay.drawBack(ctx, cam, vw, vh, time);
     if (cur && cur.disk && typeof DiskMaze !== "undefined") DiskMaze.drawBack(ctx, cam, vw, vh, time);
+    if (cur && cur.haker && typeof Haker !== "undefined") Haker.drawBack(ctx, cam, vw, vh, time);
 
     // neon walls
     for (const w of M.walls) {
@@ -1026,7 +1053,7 @@ const Raid = (function () {
     }
 
     if (!(cur && cur.disk)) drawBorder(ctx, pulse);
-    if (cur && cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.drawFront(ctx, cam, vw, vh, time);
+    if (cur && cur.survival && !cur.corebay && !cur.haker && typeof Euclid !== "undefined") Euclid.drawFront(ctx, cam, vw, vh, time);
     if (cur && cur.corebay && typeof CoreBay !== "undefined") CoreBay.drawFront(ctx, cam, vw, vh, time);
     if (cur && cur.disk && typeof DiskMaze !== "undefined") DiskMaze.drawFront(ctx, cam, vw, vh, time);
 
@@ -1093,7 +1120,7 @@ const Raid = (function () {
 
   function drawScreen(ctx, vw, vh) {
     if (!active) return;
-    if (cur && cur.survival && !cur.corebay && typeof Euclid !== "undefined") Euclid.drawScreen(ctx, vw, vh);
+    if (cur && cur.survival && !cur.corebay && !cur.haker && typeof Euclid !== "undefined") Euclid.drawScreen(ctx, vw, vh);
     if (cur && cur.corebay && typeof CoreBay !== "undefined") CoreBay.drawScreen(ctx, vw, vh);
     if (cur && cur.disk && typeof DiskMaze !== "undefined") DiskMaze.drawScreen(ctx, vw, vh);
     if (flash > 0) {

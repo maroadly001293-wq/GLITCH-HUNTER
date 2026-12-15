@@ -38,16 +38,20 @@ const Sandbox = (function () {
     { id: "leech", label: "LEECH", raid: true, spawn: () => CoreBay.spawnEnemy("leech") },
     { id: "splicer", label: "SPLICER", raid: true, spawn: () => CoreBay.spawnEnemy("splicer") },
     { id: "trojan", label: "TROJAN", raid: true, spawn: () => CoreBay.spawnEnemy("trojan") },
-    { id: "breaker", label: "RAM-BREAKER", raid: true, spawn: () => CoreBay.spawnEnemy("breaker") }
+    { id: "breaker", label: "RAM-BREAKER", raid: true, spawn: () => CoreBay.spawnEnemy("breaker") },
+    { id: "hkq", label: "SQUARE", raid: true, spawn: () => Haker.spawnEnemy("hkq") },
+    { id: "hkc", label: "CIRCLE", raid: true, spawn: () => Haker.spawnEnemy("hkc") },
+    { id: "hkt", label: "TRIANGLE", raid: true, spawn: () => Haker.spawnEnemy("hkt") }
   ];
 
   // k3: the creatures are filed by raid
   const GROUPS = [
     { id: "raid1", title: "THE FIRST RAID", kinds: ["bug0", "bug1", "bug2", "glitch", "popup", "link", "sentry"] },
     { id: "raid2", title: "EUCLID'S RAGE", kinds: ["vertex", "ortho", "radius", "compass"] },
-    { id: "raid3", title: "CORE-BAY", kinds: ["leech", "splicer", "trojan", "breaker"] }
+    { id: "raid3", title: "CORE-BAY", kinds: ["leech", "splicer", "trojan", "breaker"] },
+    { id: "raid5", title: "THE-HAKER SWARM", kinds: ["hkq", "hkc", "hkt"] }
   ];
-  let openGroup = { raid1: false, raid2: false, raid3: false };
+  let openGroup = { raid1: false, raid2: false, raid3: false, raid5: false };
 
   function kindById(id) {
     return KINDS.find((k) => k.id === id);
@@ -274,6 +278,7 @@ const Sandbox = (function () {
     panel.appendChild(bossCard(wormPic(), "THE-WORM", "SLOUME-A", () => fightOn("sloume", sandboxWorm)));
     panel.appendChild(bossCard(euclidPic(), "EUCLID", "EUCLID'S-RAGE", () => fightOn("euclid", sandboxEuclid)));
     panel.appendChild(bossCard(CoreBay.pic(), "OVERWRITE", "CORE-BAY", () => fightOn("corebay", CoreBay.sandboxBoss)));
+    panel.appendChild(bossCard(Haker.pic(), "THE-HAKER", "HAKER-HALL", () => fightOn("haker", Haker.sandboxBoss)));
     if (msg) panel.appendChild(h("div", "sbx-msg", msg));
 
     const acts = h("div", "sbx-acts");

@@ -124,3 +124,30 @@ GameMaps.register({
   walls: [],
   spawns: [{ x: 1800, y: 1500 }, { x: 1500, y: 1800 }, { x: 2100, y: 1800 }, { x: 1800, y: 2100 }]
 });
+
+// Haker-Hall: Chapter 1 (Regular Internet), stage 5 (THE-HAKER). A huge hall with a few pillars: the swarm fights here.
+// For the boss fight src/haker.js clears the pillars and builds new cover every attack (the map "keeps changing").
+GameMaps.register({
+  id: "haker-hall",
+  name: "Haker-Hall",
+  type: "closed",
+  width: 2600,
+  height: 2200,
+  start: { x: 1300, y: 2078 },
+  entry: { side: "bottom", x: 1300 },
+  walls: [
+    { t: "circle", x: 700, y: 600, r: 90 },
+    { t: "circle", x: 1900, y: 600, r: 90 },
+    { t: "rect", x: 1150, y: 950, w: 300, h: 160 },
+    { t: "circle", x: 450, y: 1400, r: 70 },
+    { t: "circle", x: 2150, y: 1400, r: 70 },
+    { t: "rect", x: 780, y: 1560, w: 160, h: 160 },
+    { t: "rect", x: 1660, y: 1560, w: 160, h: 160 }
+  ],
+  spawns: [
+    { x: 150, y: 150 }, { x: 1300, y: 80 }, { x: 2450, y: 150 },
+    { x: 80, y: 700 }, { x: 80, y: 1200 }, { x: 80, y: 1700 },
+    { x: 2520, y: 700 }, { x: 2520, y: 1200 }, { x: 2520, y: 1700 },
+    { x: 300, y: 2100 }, { x: 2300, y: 2100 }, { x: 1300, y: 600 }, { x: 600, y: 1000 }, { x: 2000, y: 1000 }
+  ]
+});

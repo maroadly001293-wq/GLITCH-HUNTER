@@ -278,7 +278,7 @@ const OS = (function () {
       img.alt = "";
       img.draggable = false;
       const label = document.createElement("span");
-      label.textContent = ic.label;
+      label.textContent = Lang.t(ic.label);
       el.appendChild(img);
       el.appendChild(label);
       // default place: a grid of 3 columns (tied to the icon's order); a saved place wins
@@ -593,13 +593,13 @@ const OS = (function () {
       '<div class="os-sb os-sb-off"><div class="os-sb-btn os-sb-up">&#9650;</div>' +
       '<div class="os-sb-track"><div class="os-sb-thumb"></div></div>' +
       '<div class="os-sb-btn os-sb-down">&#9660;</div></div></div>';
-    el.querySelector(".os-wtitle").textContent = def.title;
+    el.querySelector(".os-wtitle").textContent = Lang.t(def.title);
     const body = el.querySelector(".os-win-body");
     setupScrollbar(el, body);
 
     const tab = document.createElement("div");
     tab.className = "os-task";
-    tab.textContent = def.title;
+    tab.textContent = Lang.t(def.title);
 
     w = { id: key, el: el, tab: tab, body: body, min: false };
     mark(el.querySelector(".os-win-min"), () => minimizeWin(w));
@@ -806,12 +806,12 @@ const OS = (function () {
         pic.textContent = def.glyph || "\u25A0";
       }
       const name = document.createElement("span");
-      name.textContent = def.title;
+      name.textContent = Lang.t(def.title);
       row.appendChild(pic);
       row.appendChild(name);
       if (def.locked) {
         const tag = document.createElement("small");
-        tag.textContent = "LOCKED";
+        tag.textContent = Lang.t("LOCKED");
         row.appendChild(tag);
       }
       mark(row, () => openApp(id));
@@ -827,11 +827,30 @@ const OS = (function () {
     const cPic = document.createElement("i");
     cPic.textContent = "\u2699";
     const cName = document.createElement("span");
-    cName.textContent = "Control: " + (ctrl === "touch" ? "Touch" : "Ship");
+    cName.textContent = Lang.t("Control") + ": " + Lang.t(ctrl === "touch" ? "Touch" : "Ship");
     cRow.appendChild(cPic);
     cRow.appendChild(cName);
     mark(cRow, () => askConfirm("control"));
     menuEl.appendChild(cRow);
+
+    // Language: tap to switch English <-> Arabic (saved). The menu and the icon names are rebuilt at once.
+    const lRow = document.createElement("div");
+    lRow.className = "os-sm-row";
+    const lPic = document.createElement("i");
+    lPic.textContent = "\u06A9";
+    const lName = document.createElement("span");
+    lName.textContent = Lang.t("Language") + ": " + (Lang.isAr() ? "\u0627\u0644\u0639\u0631\u0628\u064A\u0629" : "English");
+    lRow.appendChild(lPic);
+    lRow.appendChild(lName);
+    mark(lRow, () => Lang.toggle());
+    if (!Lang.deskBound) {
+      Lang.deskBound = true;
+      Lang.onChange(() => {
+        layoutIcons();
+        buildMenu();
+      });
+    }
+    menuEl.appendChild(lRow);
 
     const line2 = document.createElement("div");
     line2.className = "os-sm-line";
@@ -847,7 +866,7 @@ const OS = (function () {
       const pic = document.createElement("i");
       pic.textContent = p[0] === "restart" ? "\u21BB" : "\u23FB";
       const name = document.createElement("span");
-      name.textContent = p[1];
+      name.textContent = Lang.t(p[1]);
       row.appendChild(pic);
       row.appendChild(name);
       mark(row, () => askConfirm(p[0]));

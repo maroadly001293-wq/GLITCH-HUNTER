@@ -284,6 +284,7 @@ function hurt(amount) {
   // k1: nobody can hurt the ship while EUCLID's warning / entrance cutscene plays
   if (typeof EuclidBoss !== "undefined" && EuclidBoss.frozen()) return;
   if (typeof CoreBay !== "undefined" && CoreBay.frozen()) return;
+  if (typeof Haker !== "undefined" && Haker.frozen()) return;
   const ramBefore = ram;
   // l1: the raid difficulty multiplies the damage the ship takes
   if (typeof Difficulty !== "undefined") amount *= Difficulty.dmgMul();
@@ -1453,6 +1454,7 @@ function makePopupSprite(lines) {
 const POPUP_SPRITES = POPUP_TEXTS.map(makePopupSprite);
 
 function dropTable(b) {
+  if (typeof Haker !== "undefined" && Haker.owns(b.kind)) return Haker.drops(b);
   if (typeof CoreBay !== "undefined" && CoreBay.owns(b.kind)) return CoreBay.drops(b);
   if (typeof Euclid !== "undefined" && Euclid.owns(b.kind)) return Euclid.drops(b);
   if (b.kind === "glitch") return GLITCH_DROPS;
@@ -1592,6 +1594,10 @@ function teleportGlitch(b) {
 }
 
 function stepSpecial(b, dt, dx, dy, dist) {
+  if (typeof Haker !== "undefined" && Haker.owns(b.kind)) {
+    Haker.step(b, dt, dx, dy, dist);
+    return;
+  }
   if (typeof CoreBay !== "undefined" && CoreBay.owns(b.kind)) {
     CoreBay.step(b, dt, dx, dy, dist);
     return;
@@ -1639,6 +1645,10 @@ function stepSpecial(b, dt, dx, dy, dist) {
 }
 
 function drawSpecial(b) {
+  if (typeof Haker !== "undefined" && Haker.owns(b.kind)) {
+    Haker.draw(ctx, b);
+    return;
+  }
   if (typeof CoreBay !== "undefined" && CoreBay.owns(b.kind)) {
     CoreBay.draw(ctx, b);
     return;
@@ -2219,7 +2229,8 @@ const SANDBOX_MAPS = [
   { id: "sloume", name: "SLOUME-A", raid: "ch1-s1" },
   { id: "euclid", name: "EUCLID'S-RAGE", raid: "ch1-s2" },
   { id: "corebay", name: "CORE-BAY", raid: "ch1-s3" },
-  { id: "disk", name: "DYING-DISK", raid: "ch1-s4" }
+  { id: "disk", name: "DYING-DISK", raid: "ch1-s4" },
+  { id: "haker", name: "HAKER-HALL", raid: "ch1-s5" }
 ];
 let sandboxMap = "sloume";
 function sandboxMapKey() {
@@ -2581,7 +2592,7 @@ function drawPlayer() {
       ? Math.floor(elapsed * 14) % 2
         ? "#00f0ff"
         : "#ffffff"
-      : ship.color;
+      : (typeof Haker !== "undefined" && Haker.shipTint()) || ship.color;
   ctx.shadowColor = shipColor;
   ctx.fillStyle = shipColor;
 

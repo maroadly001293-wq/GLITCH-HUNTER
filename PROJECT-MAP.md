@@ -35,3 +35,10 @@ Build (owned parts, RAM, installed), Krept, Loadout, TutorialComplete, Theme, Br
 - A new board is always allowed; parts that do not fit it turn red and the PC will not boot (no raid / boss fight) until fixed. Sandbox is free.
 - No limit on copies of a part; the disk size is the only limit. Installed parts take no space.
 - Parts sell for 50% of the price; only from storage; not in the sandbox.
+
+## Patch s1: THE-HAKER (stage 5) + Arabic
+- Tutorial/src/haker.js : the swarm, the STOP scene, the boss THE-HAKER / "Spritev" (6 attacks, 3 phases, fake desktop) and the whole finale. Everything to tune is in CFG at the top.
+- Raid ch1-s5 (tools/patch-s1.js adds it to raid.js; "single: true" = one difficulty). Map "haker-hall" in maps.js.
+- Tutorial/src/lang.js : the language system. Lang.t("English text"); the Arabic sentences are in the AR table at the top. Start menu > Language switches English <-> Arabic.
+- Tutorial/assets/haker/ : spritev-mask.png (the boss) and with-love.jpg (end screen).
+- Tutorial/styles/haker.css : button locks of the boss + Arabic text direction.
