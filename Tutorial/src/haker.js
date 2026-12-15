@@ -2,7 +2,7 @@
 // The ship leaves the maze and enters a huge hall. A crazy swarm of simple shapes attacks (weak one by one, deadly together).
 // After SWARM seconds everything freezes: "STOP!!!..." / "Aren't you tired of all this?" and the swarm dissolves.
 // Then the Chapter 1 boss THE-HAKER, who calls himself "Spritev", comes in. He is a total beginner of a famous masked group
-// and only hints at it. He is vain, sarcastic, and has 50,000 HP, 3 phases and 6 attacks:
+// and only hints at it. He is vain, sarcastic, and has 32,000 HP, 3 phases and 6 attacks:
 //     1 CODE FLOOD (0/1 blocks)   2 PHISHING (hook that bounces 3 times)   3 NICE FILES (small fast worms)
 //     4 TIME'S UP (slows time, loads the GPU)   5 LASER (beams from the screen edges)   6 FIREWALL (shield: break 2-3 shapes)
 //     phase 2 = faster, phase 3 = two attacks mixed.  His touch locks the buttons for 2 s and may lock OVERCLOCK for 5 s.
@@ -36,7 +36,7 @@ const Haker = (function () {
       pay: 1
     },
     // ---- the boss
-    hp: 50000,
+    hp: 32000,
     r: 58, // hit radius of the mask
     drawH: 150, // height of the mask on screen
     phase2: 0.66, // from this part of his HP on: phase 2
@@ -2221,34 +2221,94 @@ const Haker = (function () {
     }
   }
 
+  // [t1] EUCLID here looks like the real EUCLID of the raid (src/euclid-boss.js): the changing scalene triangle,
+  // dark red body, glowing outline, construction lines to the middle, the angles at the corners and the eyes.
+  function euVerts(t) {
+    const v = [
+      [1.05 + 0.15 * Math.sin(0.9 * t), 0.1 * Math.sin(1.3 * t + 1)],
+      [-0.55 + 0.2 * Math.sin(1.1 * t + 2), 0.85 + 0.15 * Math.sin(0.7 * t)],
+      [-0.5 + 0.2 * Math.sin(1.7 * t), -0.7 - 0.2 * Math.sin(0.8 * t + 3)]
+    ];
+    const cx = (v[0][0] + v[1][0] + v[2][0]) / 3;
+    const cy = (v[0][1] + v[1][1] + v[2][1]) / 3;
+    // the front corner points up (the ball comes from above)
+    return v.map((p) => ({ x: (p[1] - cy) * EU_S, y: -(p[0] - cx) * EU_S }));
+  }
+
   function drawEuclid(ctx, time) {
     ctx.save();
     ctx.translate(eu.x, eu.y);
     ctx.rotate(eu.ang);
     const a = eu.fadeT > 0 ? Math.max(0, 1 - eu.fadeT / 1.5) : 1;
     ctx.globalAlpha = a;
-    ctx.strokeStyle = "#ffe600";
-    ctx.fillStyle = "rgba(255,230,0,0.18)";
-    ctx.lineWidth = 4;
+    const V = euVerts(eu.t);
+    const col = eu.broken ? "#ffb347" : "#ffe600";
     ctx.lineJoin = "round";
-    const s = EU_S;
     ctx.beginPath();
-    ctx.moveTo(0, -s);
-    ctx.lineTo(s * 0.95, s * 0.7);
     if (!eu.broken) {
-      ctx.lineTo(-s * 0.95, s * 0.7);
+      ctx.moveTo(V[0].x, V[0].y);
+      ctx.lineTo(V[1].x, V[1].y);
+      ctx.lineTo(V[2].x, V[2].y);
       ctx.closePath();
+      ctx.fillStyle = "rgba(40,6,6,0.82)";
       ctx.fill();
     } else {
-      // the right side is gone: only two sides are left
-      ctx.moveTo(s * 0.95, s * 0.7);
-      ctx.moveTo(0, -s);
-      ctx.lineTo(-s * 0.95, s * 0.7);
+      // one side is gone: only the two sides of the front corner are left
+      ctx.moveTo(V[1].x, V[1].y);
+      ctx.lineTo(V[0].x, V[0].y);
+      ctx.lineTo(V[2].x, V[2].y);
     }
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = a * 0.28;
+    ctx.lineWidth = 10;
     ctx.stroke();
-    ctx.fillStyle = "#ffe600";
-    ctx.fillRect(-s * 0.22, -s * 0.05, 7, 5);
-    ctx.fillRect(s * 0.08, -s * 0.03, 7, 5);
+    ctx.globalAlpha = a;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    if (!eu.broken) {
+      // lines from the corners to the middle (a "construction drawing") and the angles
+      ctx.globalAlpha = a * 0.22;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (const p of V) {
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(0, 0);
+      }
+      ctx.stroke();
+      ctx.font = "bold 9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = col;
+      for (let i = 0; i < 3; i++) {
+        const p = V[i];
+        const q1 = V[(i + 1) % 3];
+        const q2 = V[(i + 2) % 3];
+        const ux = q1.x - p.x;
+        const uy = q1.y - p.y;
+        const vx = q2.x - p.x;
+        const vy = q2.y - p.y;
+        const ang = Math.acos(clamp((ux * vx + uy * vy) / ((Math.hypot(ux, uy) * Math.hypot(vx, vy)) || 1), -1, 1));
+        const dl = Math.hypot(p.x, p.y) || 1;
+        ctx.globalAlpha = a * 0.75;
+        ctx.fillText(Math.round((ang * 180) / Math.PI) + "\u00b0", p.x + (p.x / dl) * 13, p.y + (p.y / dl) * 13 + 3);
+      }
+    }
+    // the eyes look at the ball; after the hit they are tired
+    ctx.globalAlpha = a;
+    const f = EU_S / 84;
+    const tx = (ball ? ball.x : player.x) - eu.x;
+    const ty = (ball ? ball.y : player.y) - eu.y;
+    const tl = Math.hypot(tx, ty) || 1;
+    for (let sd = -1; sd <= 1; sd += 2) {
+      const ex = 11 * f * sd * 1.15;
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.ellipse(ex, 0, 6 * f * 1.25, eu.broken ? 2.5 * f * 1.25 : 6 * f * 1.25, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "#200000";
+      ctx.beginPath();
+      ctx.arc(ex + (tx / tl) * 1.6, (ty / tl) * 1.6, 2.6 * f * 1.25, 0, TAU);
+      ctx.fill();
+    }
     ctx.restore();
     // the broken side flies apart
     ctx.save();
