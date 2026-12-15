@@ -113,6 +113,7 @@ const Lang = (function () {
     "PHASE 2": "المرحلة 2",
     "PHASE 3": "المرحلة 3",
     "FAKE DESKTOP": "سطح مكتب مزيف",
+    "MAP SHIFT": "تغيّر الخريطة",
     "BUTTONS DISABLED": "الأزرار معطّلة",
     "BUTTONS + OVERCLOCK LOCKED": "الأزرار + رفع السرعة مقفلة",
     "OVERCLOCK LOCKED": "رفع السرعة مقفل",

@@ -14,6 +14,10 @@
 // Hooks (wired by tools/patch-s1.js): Raid.begin/end/tick/drawBack -> Haker.*, and in main.js stepSpecial / drawSpecial /
 // dropTable / hurt / drawPlayer (ship tint). RaidBoss (src/euclid-boss.js) is extended at the bottom of this file.
 // Everything you may want to tune is in CFG.
+// [t1] The fight map is now "THE-HAKER" (a failed hacker's map, the spelling is a joke): about 4x the phone screen (2x wide, 2x tall).
+// The camera follows the ship, the map shifts every now and then (announced first, never on the ship) and its background is
+// taken from the game's own maps. The boss always wants to be on screen (he flies back to you if you run away) but he keeps
+// attacking even while he is off screen. Hooks bounce off the SCREEN edges, not the map edges.
 const Haker = (function () {
   const TAU = Math.PI * 2;
   const KINDS = ["hkq", "hkc", "hkt"];
@@ -48,7 +52,19 @@ const Haker = (function () {
     worms: { warn: 0.8, time: 3.2, count: [9, 13, 17], speed: [400, 520], dmg: 5 },
     timeup: { warn: 0.8, dur: 4.8, slow: 4.5, heat: [35, 43, 51], waves: [0.2, 1.5, 2.8], orbs: 14, speed: 140, dmg: 6 },
     laser: { warn: 1.3, fire: 0.5, count: [4, 6, 8], half: 15, dmg: 14, lane: 95 },
-    shield: { count: [2, 3], hp: 100, speed: 45, shotEvery: 2.4, shotSpeed: 170, shotDmg: 4, timeout: 45 }
+    shield: { count: [2, 3], hp: 100, speed: 45, shotEvery: 2.4, shotSpeed: 170, shotDmg: 4, timeout: 45 },
+    // ---- [t1] the fight map "THE-HAKER"
+    map: {
+      scale: 2, // 2x wide and 2x tall = about 4 screens of area
+      minW: 900,
+      minH: 900,
+      every: [15, 21], // seconds between two map shifts
+      warn: 1.7, // the new pillars flicker this long before they appear
+      pillars: [4, 7],
+      themes: 5 // backgrounds 0..4 are the game's own maps (5 = the fake desktop, only for the last part)
+    },
+    // ---- [t1] he always wants to be on screen
+    follow: { speed: 215, boost: 0.55, max: 380, camBlend: 0.8 }
   };
 
   // ------------------------------------------------------------------ what he says
@@ -143,6 +159,12 @@ const Haker = (function () {
   let prevAtks = 0;
   let dissolve = 0;
   let dissolving = false;
+  // [t1] the big map
+  let bounds = { x: 0, y: 0, w: 0, h: 0 }; // the fight map (THE-HAKER)
+  let focus = { x: 0, y: 0 }; // where the stage is while the camera is not following the ship
+  let origMap = null; // {m, w, h}: the size the map had before the boss (put back when the fight ends)
+  let mapT = 0; // seconds until the next map shift
+  let pending = null; // an announced map shift {walls, theme, t}
 
   function rand(a, b) {
     return a + Math.random() * (b - a);
@@ -255,7 +277,41 @@ const Haker = (function () {
     prevAtks = 0;
     dissolve = 0;
     dissolving = false;
+    pending = null;
+    mapT = 0;
+    restoreMap();
     unlockButtons();
+  }
+
+  // [t1] THE-HAKER: the map gets 4x the screen for the boss, and the old size comes back afterwards
+  function buildMap() {
+    if (!M) return;
+    if (!origMap) origMap = { m: M, w: M.width, h: M.height };
+    const W = Math.max(CFG.map.minW, Math.round(width * CFG.map.scale));
+    const H = Math.max(CFG.map.minH, Math.round(height * CFG.map.scale));
+    M.width = W;
+    M.height = H;
+    bounds = { x: 0, y: 0, w: W, h: H };
+    focus = { x: W / 2, y: H / 2 };
+    M.walls = [];
+  }
+  function restoreMap() {
+    if (origMap) {
+      origMap.m.width = origMap.w;
+      origMap.m.height = origMap.h;
+      origMap = null;
+    }
+    bounds = { x: 0, y: 0, w: 0, h: 0 };
+  }
+  function camAxis(p, view, size) {
+    if (size <= view) return size / 2;
+    return clamp(p, view / 2, size - view / 2);
+  }
+  // how far (px) a point is outside the part of the screen where the whole mask would be visible
+  function offscreen(x, y) {
+    const dx = Math.max(0, Math.abs(x - cam.x) - (width / 2 - 40));
+    const dy = Math.max(0, Math.abs(y - cam.y) - (height / 2 - 40));
+    return Math.hypot(dx, dy);
   }
 
   function unlockButtons() {
@@ -432,16 +488,20 @@ const Haker = (function () {
   }
 
   // ------------------------------------------------------------------ the scene before the boss
+  // [t1] "arena" is the SCREEN rectangle in world coordinates (attacks, hooks, shapes and the finale use it).
+  // While the fight runs it follows the camera; in the scenes it sits on `focus`. The map itself is `bounds`.
   function computeArena() {
-    const cx = M ? M.width / 2 : 0;
-    const cy = M ? M.height / 2 : 0;
-    arena = { cx: cx, cy: cy, hw: Math.max(160, width / 2 - 6), hh: Math.max(160, height / 2 - 6) };
+    const hw = Math.max(160, width / 2 - 6);
+    const hh = Math.max(160, height / 2 - 6);
+    if (phase === "fight" && bounds.w) arena = { cx: cam.x, cy: cam.y, hw: hw, hh: hh };
+    else arena = { cx: focus.x, cy: focus.y, hw: hw, hh: hh };
   }
 
   // RaidBoss.begin: the swarm time is over
   function startScene(skipStop) {
     if (phase !== "swarm" && phase !== "off") return;
     if (!running || !M) return;
+    focus = { x: M.width / 2, y: M.height / 2 };
     computeArena();
     M.walls = []; // the hall is cleared: nothing can trap the ship
     shakeA = 0;
@@ -461,7 +521,13 @@ const Haker = (function () {
   }
 
   function startIntro() {
+    buildMap();
     computeArena();
+    // the ship and the camera start in the middle of the new map
+    player.x = focus.x;
+    player.y = focus.y + arena.hh * 0.45;
+    cam.x = focus.x;
+    cam.y = focus.y;
     phase = "intro";
     st = 0;
     B = { x: arena.cx, y: arena.cy - arena.hh * 0.62, hp: CFG.hp, maxHp: CFG.hp, hit: 0, shield: false, stun: 0, idx: 0, desk: false, t: 0, shake: 0 };
@@ -544,44 +610,96 @@ const Haker = (function () {
     } catch (e) {}
   }
 
-  // the map changes: a new theme and new cover pillars (never on the ship, never on him)
-  function reshuffle(forceDesk) {
-    if (!M) return;
+  // the map changes: a new background (from the game's own maps) and new cover pillars. [t1] The map is 4 screens big now.
+  // A shift is PLANNED first (the new pillars flicker as ghosts for CFG.map.warn seconds) and only then applied, never on the ship.
+  function planShift(forceDesk) {
     const walls = [];
+    let t = theme;
+    const cx = bounds.x + bounds.w / 2;
+    const cy = bounds.y + bounds.h / 2;
+    const hw = arena.hw;
+    const hh = arena.hh;
     if (forceDesk) {
-      theme = 5;
+      t = 5;
       const ws = [
-        { t: "rect", x: arena.cx - arena.hw * 0.55, y: arena.cy - arena.hh * 0.1, w: arena.hw * 0.4, h: arena.hh * 0.38 },
-        { t: "rect", x: arena.cx + arena.hw * 0.2, y: arena.cy - arena.hh * 0.28, w: arena.hw * 0.42, h: arena.hh * 0.34 }
+        { t: "rect", x: cx - hw * 1.1, y: cy - hh * 0.2, w: hw * 0.8, h: hh * 0.76 },
+        { t: "rect", x: cx + hw * 0.4, y: cy - hh * 0.56, w: hw * 0.84, h: hh * 0.68 }
       ];
-      for (const w of ws) walls.push(w);
+      for (const w of ws) {
+        const ox = w.x + w.w / 2;
+        const oy = w.y + w.h / 2;
+        const rad = Math.hypot(w.w, w.h) / 2;
+        if (Math.hypot(ox - player.x, oy - player.y) < rad + 40 && Math.abs(player.x - ox) < w.w / 2 + 60 && Math.abs(player.y - oy) < w.h / 2 + 60) continue;
+        walls.push(w);
+      }
     } else {
-      let t = theme;
-      while (t === theme) t = Math.floor(Math.random() * 5);
-      theme = t;
-      const n = 2 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < n * 8 && walls.length < n; i++) {
+      while (t === theme || t >= CFG.map.themes) t = Math.floor(Math.random() * CFG.map.themes);
+      const lo = CFG.map.pillars[0];
+      const hi = CFG.map.pillars[1];
+      const n = lo + Math.floor(Math.random() * (hi - lo + 1));
+      for (let i = 0; i < n * 14 && walls.length < n; i++) {
         const circle = Math.random() < 0.55;
-        const r = circle ? rand(26, 46) : 0;
-        const w = circle ? 0 : rand(60, 100);
-        const h = circle ? 0 : rand(50, 90);
+        const r = circle ? rand(26, 52) : 0;
+        const w = circle ? 0 : rand(60, 120);
+        const h = circle ? 0 : rand(50, 100);
         const rad = circle ? r : Math.hypot(w, h) / 2;
-        const x = rand(arena.cx - arena.hw + rad + 30, arena.cx + arena.hw - rad - 30);
-        const y = rand(arena.cy - arena.hh + rad + 90, arena.cy + arena.hh - rad - 40);
-        if (Math.hypot(x - player.x, y - player.y) < rad + 120) continue;
+        const x = rand(bounds.x + rad + 70, bounds.x + bounds.w - rad - 70);
+        const y = rand(bounds.y + rad + 70, bounds.y + bounds.h - rad - 70);
+        if (Math.hypot(x - player.x, y - player.y) < rad + 170) continue; // never on or right next to the ship
         if (B && Math.hypot(x - B.x, y - B.y) < rad + 110) continue;
         let bad = false;
         for (const o of walls) {
           const ox = o.t === "circle" ? o.x : o.x + o.w / 2;
           const oy = o.t === "circle" ? o.y : o.y + o.h / 2;
-          if (Math.hypot(x - ox, y - oy) < rad + 150) bad = true;
+          if (Math.hypot(x - ox, y - oy) < rad + 170) bad = true;
         }
         if (bad) continue;
         walls.push(circle ? { t: "circle", x: x, y: y, r: r } : { t: "rect", x: x - w / 2, y: y - h / 2, w: w, h: h });
       }
     }
-    M.walls = walls;
+    return { walls: walls, theme: t, t: CFG.map.warn };
+  }
+
+  function applyShift(pl) {
+    if (!M) return;
+    theme = pl.theme;
+    M.walls = pl.walls;
     glitchT = 0.35;
+  }
+
+  // the old name: plan and apply at once (the fight start and the fake desktop)
+  function reshuffle(forceDesk) {
+    pending = null;
+    applyShift(planShift(forceDesk));
+    mapT = rand(CFG.map.every[0], CFG.map.every[1]);
+  }
+
+  // every now and then: announce, wait, then change (the ghosts that would touch the ship at that moment are dropped)
+  function updateShift(dt) {
+    if (!M || B.desk) {
+      pending = null;
+      return;
+    }
+    if (!pending) {
+      mapT -= dt;
+      if (mapT <= 0 && !B.stun) {
+        pending = planShift(false);
+        announce(tr("MAP SHIFT"));
+        sfx(330, 0.5, "triangle", 0.1, 520);
+      }
+      return;
+    }
+    pending.t -= dt;
+    if (pending.t > 0) return;
+    pending.walls = pending.walls.filter((w) => {
+      const ox = w.t === "circle" ? w.x : w.x + w.w / 2;
+      const oy = w.t === "circle" ? w.y : w.y + w.h / 2;
+      const rad = w.t === "circle" ? w.r : Math.hypot(w.w, w.h) / 2;
+      return Math.hypot(ox - player.x, oy - player.y) > rad + 90;
+    });
+    applyShift(pending);
+    pending = null;
+    mapT = rand(CFG.map.every[0], CFG.map.every[1]);
   }
 
   // ------------------------------------------------------------------ boss: attacks
@@ -658,7 +776,7 @@ const Haker = (function () {
       const total = 1 + idx;
       if (A.thrown < total && A.t > h.warn + A.thrown * h.every / S) {
         const a = aimAt(B.x, B.y);
-        spawnProj({ kind: "hook", x: B.x, y: B.y + 20, vx: Math.cos(a) * h.speed[idx], vy: Math.sin(a) * h.speed[idx], r: h.r, dmg: h.dmg, bounces: 0, trail: [], t: 0, ang: a });
+        spawnProj({ kind: "hook", x: B.x, y: B.y + 20, vx: Math.cos(a) * h.speed[idx], vy: Math.sin(a) * h.speed[idx], r: h.r, dmg: h.dmg, bounces: 0, trail: [], t: 0, ang: a, seen: false });
         sfx(520, 0.15, "triangle", 0.12, 260);
         A.thrown++;
       }
@@ -804,6 +922,15 @@ const Haker = (function () {
       if (!bad) lanes.push(b);
     }
     for (const b of lanes) {
+      // [t1] the camera moves, so the beam goes far past the screen on both sides
+      const dx = b.x2 - b.x1;
+      const dy = b.y2 - b.y1;
+      const l = Math.hypot(dx, dy) || 1;
+      const ext = 1500;
+      b.x1 -= (dx / l) * ext;
+      b.y1 -= (dy / l) * ext;
+      b.x2 += (dx / l) * ext;
+      b.y2 += (dy / l) * ext;
       b.t = 0;
       b.hit = 0;
       beams.push(b);
@@ -844,6 +971,24 @@ const Haker = (function () {
     }
   }
 
+  // [t1] the boss floats near the top of the screen. The camera moves with the ship, so he glides along; when he is off screen
+  // he comes back, a little slower than the ship at first and faster the farther he is (he can never be lost for good)
+  function followBoss(dt, S) {
+    const wx = arena.cx + Math.sin(B.t * 0.55 * S) * arena.hw * 0.5;
+    const wy = arena.cy - arena.hh * 0.62 + Math.sin(B.t * 1.2) * 12;
+    const dx = wx - B.x;
+    const dy = wy - B.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 0.5) return;
+    const off = offscreen(B.x, B.y);
+    const cap = Math.min(CFG.follow.max, CFG.follow.speed + off * CFG.follow.boost);
+    const step = Math.min(dist * Math.min(1, dt * 4), cap * dt);
+    B.x += (dx / dist) * step;
+    B.y += (dy / dist) * step;
+    B.x = clamp(B.x, bounds.x + 70, bounds.x + bounds.w - 70);
+    B.y = clamp(B.y, bounds.y + 70, bounds.y + bounds.h - 70);
+  }
+
   function updateFight(dt) {
     computeArena();
     B.t += dt;
@@ -854,15 +999,13 @@ const Haker = (function () {
     speakT = Math.max(0, speakT - dt);
     hurtLineT = Math.max(0, hurtLineT - dt);
     applyLocks(dt);
-    // keep the ship inside the screen
-    player.x = clamp(player.x, arena.cx - arena.hw + 14, arena.cx + arena.hw - 14);
-    player.y = clamp(player.y, arena.cy - arena.hh + 14, arena.cy + arena.hh - 14);
+    // [t1] no cage any more: the ship is only stopped by the border of the (big) map and by the pillars
     if (typeof Raid !== "undefined" && Raid.active) Raid.collide(player, 12);
 
-    // he floats at the top
+    // [t1] he wants to be on screen: he floats at the top of it, and if you run away he flies after you (and keeps attacking)
     const S = sp();
-    B.x = arena.cx + Math.sin(B.t * 0.55 * S) * arena.hw * 0.5;
-    B.y = arena.cy - arena.hh * 0.62 + Math.sin(B.t * 1.2) * 12;
+    followBoss(dt, S);
+    updateShift(dt);
 
     // touch
     if (touchCd <= 0 && Math.hypot(player.x - B.x, player.y - B.y) < CFG.r + 14) {
@@ -912,23 +1055,31 @@ const Haker = (function () {
         p.trail.push({ x: p.x, y: p.y });
         if (p.trail.length > 14) p.trail.shift();
         let bounced = false;
-        if (p.x < L + p.r) {
-          p.x = L + p.r;
-          p.vx = Math.abs(p.vx);
-          bounced = true;
-        } else if (p.x > R - p.r) {
-          p.x = R - p.r;
-          p.vx = -Math.abs(p.vx);
-          bounced = true;
+        // [t1] a hook that was thrown from off screen does not bounce until it has been on screen once
+        const inView = p.x > L + p.r && p.x < R - p.r && p.y > T + p.r && p.y < D - p.r;
+        if (!p.seen) {
+          if (inView) p.seen = true;
+          else if (p.t > 5.5) dead = true;
         }
-        if (p.y < T + p.r) {
-          p.y = T + p.r;
-          p.vy = Math.abs(p.vy);
-          bounced = true;
-        } else if (p.y > D - p.r) {
-          p.y = D - p.r;
-          p.vy = -Math.abs(p.vy);
-          bounced = true;
+        if (p.seen) {
+          if (p.x < L + p.r) {
+            p.x = L + p.r;
+            p.vx = Math.abs(p.vx);
+            bounced = true;
+          } else if (p.x > R - p.r) {
+            p.x = R - p.r;
+            p.vx = -Math.abs(p.vx);
+            bounced = true;
+          }
+          if (p.y < T + p.r) {
+            p.y = T + p.r;
+            p.vy = Math.abs(p.vy);
+            bounced = true;
+          } else if (p.y > D - p.r) {
+            p.y = D - p.r;
+            p.vy = -Math.abs(p.vy);
+            bounced = true;
+          }
         }
         if (bounced) {
           p.bounces++;
@@ -937,7 +1088,7 @@ const Haker = (function () {
         }
         p.ang = Math.atan2(p.vy, p.vx);
       } else {
-        if (p.x < L - 60 || p.x > R + 60 || p.y < T - 60 || p.y > D + 60) dead = true;
+        if (p.t > 9) dead = true; // [t1] the map is bigger than the screen: they live until a wall or the map border stops them
         else if (typeof Raid !== "undefined" && Raid.active && Raid.hitsWall(px, py, p.x, p.y)) {
           spark(p.x, p.y, "#39ff14", 3, 80);
           dead = true;
@@ -1442,10 +1593,21 @@ const Haker = (function () {
   function cameraOwned() {
     return bossActive();
   }
+  // [t1] in the fight the camera follows the ship over the big map; in the scenes it goes to `focus`
   function updateCamera(dt, c) {
-    const k = phase === "fight" ? 1 : Math.min(1, dt * 3);
-    c.x += (arena.cx - c.x) * k;
-    c.y += (arena.cy - c.y) * k;
+    if (phase === "fight" && bounds.w) {
+      const tx = bounds.x + camAxis(player.x - bounds.x, width, bounds.w);
+      const ty = bounds.y + camAxis(player.y - bounds.y, height, bounds.h);
+      const k = st < CFG.follow.camBlend ? Math.min(1, dt * 6) : 1;
+      c.x += (tx - c.x) * k;
+      c.y += (ty - c.y) * k;
+      focus.x = c.x;
+      focus.y = c.y;
+      return;
+    }
+    const k = Math.min(1, dt * 3);
+    c.x += (focus.x - c.x) * k;
+    c.y += (focus.y - c.y) * k;
   }
   function shake() {
     if (shakeA <= 0.05) return null;
@@ -1512,82 +1674,139 @@ const Haker = (function () {
     ctx.fillStyle = "#03060a";
     ctx.fillRect(x0 - 10, y0 - 10, vw + 20, vh + 20);
     ctx.beginPath();
-    ctx.rect(arena.cx - arena.hw, arena.cy - arena.hh, arena.hw * 2, arena.hh * 2);
+    if (bounds.w) ctx.rect(bounds.x, bounds.y, bounds.w, bounds.h);
+    else ctx.rect(arena.cx - arena.hw, arena.cy - arena.hh, arena.hw * 2, arena.hh * 2);
     ctx.clip();
-    drawTheme(ctx, time);
+    drawTheme(ctx, time, x0, y0, vw, vh);
     ctx.restore();
   }
 
-  function drawTheme(ctx, time) {
-    const L = arena.cx - arena.hw;
-    const T = arena.cy - arena.hh;
-    const W = arena.hw * 2;
-    const H = arena.hh * 2;
+  // [t1] the backgrounds are the ones of the game's own maps (drawn over the part of the big map you can see):
+  // 0 Sloume-A (green grid)   1 Euclid's-rage (dark red + triangles)   2 Core-Bay (circuit floor)   3 The-Terminal (void)
+  // 4 Dying-Disk (grey platter)   5 the fake desktop (only the last part of the fight)
+  function drawTheme(ctx, time, x0, y0, vw, vh) {
+    const x1 = x0 + vw;
+    const y1 = y0 + vh;
+    const mx = bounds.w ? bounds.x + bounds.w / 2 : arena.cx;
+    const my = bounds.w ? bounds.y + bounds.h / 2 : arena.cy;
     if (theme === 0) {
-      // green grid
-      ctx.strokeStyle = "rgba(57,255,20,0.16)";
+      // Sloume-A: the green grid
+      ctx.strokeStyle = "rgba(57,255,20," + (0.15 + 0.03 * Math.sin(time * 1.6)).toFixed(3) + ")";
       ctx.lineWidth = 1;
       ctx.beginPath();
       const g = 60;
-      const off = (time * 20) % g;
-      for (let x = L - off; x < L + W + g; x += g) {
-        ctx.moveTo(x, T);
-        ctx.lineTo(x, T + H);
+      for (let x = Math.floor(x0 / g) * g; x < x1 + g; x += g) {
+        ctx.moveTo(x, y0);
+        ctx.lineTo(x, y1);
       }
-      for (let y = T; y < T + H + g; y += g) {
-        ctx.moveTo(L, y);
-        ctx.lineTo(L + W, y);
+      for (let y = Math.floor(y0 / g) * g; y < y1 + g; y += g) {
+        ctx.moveTo(x0, y);
+        ctx.lineTo(x1, y);
       }
       ctx.stroke();
     } else if (theme === 1) {
-      // matrix rain
-      ctx.fillStyle = "rgba(0,40,10,0.5)";
-      ctx.fillRect(L, T, W, H);
-      ctx.font = "bold 14px monospace";
-      ctx.textAlign = "center";
-      const colW = 26;
-      for (let c = 0; c < Math.ceil(W / colW); c++) {
-        const sp2 = 40 + ((c * 37) % 90);
-        const y = T + (((time * sp2 + c * 131) % (H + 200)) - 100);
-        for (let k = 0; k < 6; k++) {
-          ctx.fillStyle = "rgba(57,255,20," + (0.5 - k * 0.08).toFixed(2) + ")";
-          ctx.fillText(((c + k + Math.floor(time * 3)) % 2).toString(), L + c * colW + colW / 2, y - k * 16);
-        }
-      }
-    } else if (theme === 2) {
-      // circuit board
-      ctx.strokeStyle = "rgba(0,240,255,0.2)";
-      ctx.lineWidth = 2;
+      // Euclid's-rage: a dark red tint and a lattice of triangles
+      ctx.fillStyle = "rgba(34,0,4,0.78)";
+      ctx.fillRect(x0, y0, vw, vh);
+      const S = 96;
+      const H = S * 0.866;
+      const k = 1 / Math.tan(Math.PI / 3);
+      ctx.strokeStyle = "rgba(255,45,45," + (0.08 + 0.03 * Math.sin(time * 1.5)).toFixed(3) + ")";
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      for (let i = 0; i < 14; i++) {
-        const y = T + ((i * 97) % H);
-        const x = L + ((i * 211) % W);
-        ctx.moveTo(L, y);
-        ctx.lineTo(x, y);
-        ctx.lineTo(x, T + ((y - T + 150) % H));
+      for (let y = Math.floor(y0 / H) * H; y <= y1; y += H) {
+        ctx.moveTo(x0, y);
+        ctx.lineTo(x1, y);
+      }
+      const cStart = Math.floor((x0 - y1 * k) / S) * S;
+      for (let c = cStart; c <= x1 + y1 * k; c += S) {
+        ctx.moveTo(c + y0 * k, y0);
+        ctx.lineTo(c + y1 * k, y1);
+      }
+      const dStart = Math.floor((x0 + y0 * k) / S) * S;
+      for (let d = dStart; d <= x1 + y1 * k + S; d += S) {
+        ctx.moveTo(d - y0 * k, y0);
+        ctx.lineTo(d - y1 * k, y1);
       }
       ctx.stroke();
-      ctx.fillStyle = "rgba(0,240,255,0.35)";
-      for (let i = 0; i < 14; i++) ctx.fillRect(L + ((i * 211) % W) - 3, T + ((i * 97) % H) - 3, 6, 6);
-    } else if (theme === 3) {
-      // terminal text
-      ctx.fillStyle = "rgba(10,20,10,0.6)";
-      ctx.fillRect(L, T, W, H);
-      ctx.font = "12px monospace";
-      ctx.textAlign = "left";
-      ctx.fillStyle = "rgba(57,255,20,0.35)";
-      const lines = ["> sudo rm -rf /hope", "> whoami", "> a total beginner", "> ping 127.0.0.1 ...ok", "> format C: (jk)", "> echo 'we are legion'", "> echo 'ok just me'"];
-      for (let i = 0; i < 16; i++) ctx.fillText(lines[(i + Math.floor(time * 0.7)) % lines.length], L + 14, T + 26 + i * 22 - ((time * 12) % 22));
-    } else if (theme === 4) {
-      // static blocks
-      for (let i = 0; i < 40; i++) {
-        const x = L + ((i * 173 + Math.floor(time * 6) * 37) % W);
-        const y = T + ((i * 89 + Math.floor(time * 6) * 53) % H);
-        ctx.fillStyle = "rgba(" + (i % 3 ? "255,43,214" : "0,240,255") + ",0.1)";
-        ctx.fillRect(x, y, 40 + (i % 5) * 18, 6 + (i % 4) * 6);
+    } else if (theme === 2) {
+      // Core-Bay: a circuit floor, cables and rings around the middle of the map, a data pulse running to the centre
+      ctx.fillStyle = "rgba(0,22,8,0.55)";
+      ctx.fillRect(x0, y0, vw, vh);
+      ctx.strokeStyle = "rgba(57,255,20,0.10)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const a = Math.PI / 4 + (i * Math.PI) / 2;
+        ctx.moveTo(mx + Math.cos(a) * 62, my + Math.sin(a) * 62);
+        ctx.lineTo(mx + Math.cos(a) * 1100, my + Math.sin(a) * 1100);
       }
+      for (const r of [190, 380, 570, 760]) {
+        ctx.moveTo(mx + r, my);
+        ctx.arc(mx, my, r, 0, TAU);
+      }
+      ctx.stroke();
+      ctx.fillStyle = "rgba(0,240,255,0.55)";
+      for (let i = 0; i < 4; i++) {
+        const a = Math.PI / 4 + (i * Math.PI) / 2;
+        const d = 1100 - ((time * 160 + i * 270) % 1040);
+        ctx.fillRect(mx + Math.cos(a) * d - 3, my + Math.sin(a) * d - 3, 6, 6);
+      }
+      ctx.strokeStyle = "rgba(57,255,20,0.16)";
+      ctx.lineWidth = 3;
+      for (const q of [[-520, -520], [520, -520], [-520, 520], [520, 520]]) ctx.strokeRect(mx + q[0] - 75, my + q[1] - 75, 150, 150);
+    } else if (theme === 3) {
+      // The-Terminal: the black void with the faint green grid of the tutorial
+      ctx.fillStyle = "#000";
+      ctx.fillRect(x0, y0, vw, vh);
+      ctx.strokeStyle = "rgba(30,120,30,0.14)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const g = 38;
+      for (let x = Math.floor(x0 / g) * g; x < x1 + g; x += g) {
+        ctx.moveTo(x, y0);
+        ctx.lineTo(x, y1);
+      }
+      for (let y = Math.floor(y0 / g) * g; y < y1 + g; y += g) {
+        ctx.moveTo(x0, y);
+        ctx.lineTo(x1, y);
+      }
+      ctx.stroke();
+    } else if (theme === 4) {
+      // Dying-Disk: a dark grey platter, concentric tracks that flicker like a dying disk
+      ctx.fillStyle = "#0d0d0d";
+      ctx.fillRect(x0, y0, vw, vh);
+      const flick = 0.85 + (Math.sin(time * 31) + Math.sin(time * 17.3)) * 0.04;
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = "#202020";
+      ctx.beginPath();
+      for (let r = 140; r < 1500; r += 70) {
+        ctx.moveTo(mx + r, my);
+        ctx.arc(mx, my, r, 0, TAU);
+      }
+      ctx.stroke();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = "#7d7d7d";
+      ctx.globalAlpha = flick;
+      ctx.beginPath();
+      for (let r = 140; r < 1500; r += 70) {
+        ctx.moveTo(mx + r, my);
+        ctx.arc(mx, my, r, 0, TAU);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "rgba(120,120,120,0.12)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * TAU;
+        ctx.moveTo(mx + Math.cos(a) * 140, my + Math.sin(a) * 140);
+        ctx.lineTo(mx + Math.cos(a) * 1500, my + Math.sin(a) * 1500);
+      }
+      ctx.stroke();
     } else {
-      drawDesktop(ctx, time, L, T, W, H);
+      const R = bounds.w ? bounds : { x: arena.cx - arena.hw, y: arena.cy - arena.hh, w: arena.hw * 2, h: arena.hh * 2 };
+      drawDesktop(ctx, time, R.x, R.y, R.w, R.h);
     }
   }
 
@@ -1650,6 +1869,46 @@ const Haker = (function () {
   // ------------------------------------------------------------------ drawing: the world layer (above the enemies, under the ship)
   function drawWorld(ctx, cam, vw, vh, time) {
     if (!running) return;
+    // [t1] the announced map shift: ghosts of the new pillars flicker before they appear
+    if (pending && pending.walls.length) {
+      ctx.save();
+      ctx.setLineDash([10, 8]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ffe600";
+      ctx.fillStyle = "rgba(255,230,0,0.06)";
+      ctx.globalAlpha = 0.35 + 0.45 * Math.abs(Math.sin(time * 9));
+      for (const w of pending.walls) {
+        ctx.beginPath();
+        if (w.t === "circle") ctx.arc(w.x, w.y, w.r, 0, TAU);
+        else ctx.rect(w.x, w.y, w.w, w.h);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // [t1] the boss is off screen: an arrow at the edge shows where he is (red while he attacks)
+    if (phase === "fight" && B) {
+      const dx = B.x - cam.x;
+      const dy = B.y - cam.y;
+      const hx = vw / 2 - 30;
+      const hy = vh / 2 - 30;
+      if (Math.abs(dx) > hx + 40 || Math.abs(dy) > hy + 40) {
+        const k = Math.min(hx / Math.max(1, Math.abs(dx)), hy / Math.max(1, Math.abs(dy)));
+        const busy = atks.length > 0;
+        ctx.save();
+        ctx.translate(cam.x + dx * k, cam.y + dy * k);
+        ctx.rotate(Math.atan2(dy, dx));
+        ctx.globalAlpha = busy ? 0.55 + 0.45 * Math.abs(Math.sin(time * 10)) : 0.85;
+        ctx.fillStyle = busy ? "#ff3b30" : "#39ff14";
+        ctx.beginPath();
+        ctx.moveTo(14, 0);
+        ctx.lineTo(-10, -11);
+        ctx.lineTo(-10, 11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
     // beam warnings and beams
     for (const b of beams) {
       const fireOn = b.t > CFG.laser.warn;
@@ -2095,6 +2354,7 @@ const Haker = (function () {
     let x = clamp(at.x - w / 2, arena.cx - arena.hw + 6, arena.cx + arena.hw - w - 6);
     let y = at.y - h;
     if (y < arena.cy - arena.hh + 4) y = at.y + CFG.drawH + 10;
+    y = clamp(y, arena.cy - arena.hh + 4, arena.cy + arena.hh - h - 4); // [t1] he may be off screen: the bubble stays visible
     if (bubble.who === "boss" && B && phase !== "fight" && phase !== "intro") {
       // finale: the bubble sits next to him, so the ball stays visible
       x = clamp(B.x + 78, arena.cx - arena.hw + 6, arena.cx + arena.hw - w - 6);
