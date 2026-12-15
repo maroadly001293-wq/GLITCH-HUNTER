@@ -35,6 +35,13 @@ const Commands = (function () {
       after: () => Difficulty.resetAll()
     },
     {
+      // typed as big-<amount>-deal, for example big-50000-deal (the amount is read from the text, see run())
+      code: "big-N-deal",
+      info: "adds krept (big-50000-deal = 50,000)",
+      lines: [],
+      after: () => {}
+    },
+    {
       code: "hot-banana",
       info: "sandbox zone",
       lines: ["loading sandbox zone ..."],
@@ -56,6 +63,18 @@ const Commands = (function () {
 
   function find(text) {
     const t = String(text).trim().toLowerCase();
+    const m = /^big-(\d{1,12})-deal$/.exec(t);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      return {
+        code: "big-N-deal",
+        info: "adds krept",
+        lines: n > 0 ? ["transferring " + n.toLocaleString("en-US") + " krept ...", "done. a very big deal."] : ["a deal of nothing. nothing happened."],
+        after: () => {
+          if (n > 0 && typeof Wallet !== "undefined") Wallet.add(n);
+        }
+      };
+    }
     return LIST.find((e) => e.code.toLowerCase() === t) || null;
   }
 
